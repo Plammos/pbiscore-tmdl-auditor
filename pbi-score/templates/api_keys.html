@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>API Keys — PBI Score</title>
+    <meta name="description" content="Manage your PBI Score API keys for CI/CD pipeline integration.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <link rel="stylesheet" href="/static/css/inner-pages.css?v=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <script src="/static/js/i18n.js"></script>
+</head>
+
+<body>
+<noscript>
+    <div style="padding:2rem;text-align:center;font-family:system-ui;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;">
+        This site requires JavaScript to function. Please enable JavaScript in your browser settings.
+    </div>
+</noscript>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <nav class="navbar navbar-light-theme" id="navbar">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" data-i18n-aria-label="nav.toggleNavigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"{{ ' class="active"' if active_page == 'analyze' else '' }}><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"{{ ' class="active"' if active_page == 'settings' else '' }}><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"{{ ' class="active"' if active_page == 'api_keys' else '' }}><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"{{ ' class="active"' if active_page == 'api_docs' else '' }}><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community"{{ ' class="active"' if active_page == 'community' else '' }}><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <section class="app-section" id="main-content">
+        <div class="app-header">
+            <h1><i class="fas fa-key" aria-hidden="true"></i> <span data-i18n="apiKeys.title">API <span class="text-gradient">Keys</span></span></h1>
+            <p><span data-i18n="apiKeys.subtitle">Manage API keys for CI/CD pipeline integration.</span> <a href="/docs/api" data-i18n="apiKeys.viewDocs">View API documentation</a></p>
+        </div>
+
+        {% if user.plan not in ('pro', 'enterprise') %}
+        <div class="upgrade-notice">
+            <h2><i class="fas fa-lock" aria-hidden="true"></i> <span data-i18n="apiKeys.upgradeTitle">Pro Feature</span></h2>
+            <p data-i18n="apiKeys.upgradeDesc">API access requires a Pro or Enterprise plan. Upgrade to integrate PBI Score into your CI/CD pipelines.</p>
+            <a href="/pricing" class="btn-create d-inline-block mt-2" style="text-decoration:none;"><i class="fas fa-arrow-up" aria-hidden="true"></i> <span data-i18n="apiKeys.upgradeToPro">Upgrade to Pro</span></a>
+        </div>
+        {% else %}
+
+        <!-- Raw key display (shown once after creation) -->
+        <div class="raw-key-display" id="rawKeyDisplay" role="alert" aria-live="assertive">
+            <div class="warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> <span data-i18n="apiKeys.rawKeyWarning">Copy your API key now — it won't be shown again!</span></div>
+            <code id="rawKeyValue"></code>
+            <button class="btn-copy" id="btnCopy"><i class="fas fa-copy" aria-hidden="true"></i> <span data-i18n="apiKeys.copyToClipboard">Copy to clipboard</span></button>
+        </div>
+
+        <!-- Create form -->
+        <div class="create-form" id="createForm">
+            <h3 class="mb-2" data-i18n="apiKeys.createTitle">Create New API Key</h3>
+            <label for="keyName" class="d-block text-sm text-muted" style="margin-bottom:0.35rem;" data-i18n="apiKeys.createKeyNameLabel">Key name</label>
+            <input type="text" id="keyName" placeholder="e.g., CI/CD Pipeline" data-i18n-placeholder="apiKeys.createKeyNamePlaceholder" maxlength="100">
+            <div class="d-flex" style="gap: 0.75rem;">
+                <button class="btn-create" id="btnSubmitCreate"><i class="fas fa-plus" aria-hidden="true"></i> <span data-i18n="apiKeys.createBtn">Create Key</span></button>
+                <button class="btn-secondary" id="btnCancelCreate" data-i18n="common.cancel">Cancel</button>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <button class="btn-create" id="btnShowCreate"><i class="fas fa-plus" aria-hidden="true"></i> <span data-i18n="apiKeys.newApiKey">New API Key</span></button>
+        </div>
+
+        <!-- Keys list -->
+        <div id="keysList">
+            <div id="loadingSkeleton">
+                <div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
+            </div>
+            <div class="empty-state d-none" id="emptyState">
+                <i class="fas fa-key" aria-hidden="true"></i>
+                <p data-i18n="apiKeys.emptyState">Create your first API key to integrate PBI Score into your CI/CD pipeline.</p>
+                <p><a href="/docs/api" data-i18n="apiKeys.emptyStateDocs">Read the API documentation to get started</a></p>
+            </div>
+            <div class="error-state d-none" id="errorState">
+                <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+                <p data-i18n="apiKeys.errorLoadState">Failed to load API keys.</p>
+                <button class="btn-create" id="btnRetry"><i class="fas fa-redo" aria-hidden="true"></i> <span data-i18n="common.retry">Try again</span></button>
+            </div>
+        </div>
+
+        {% endif %}
+    </section>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer" role="log" aria-live="polite" aria-atomic="false"></div>
+
+    <!-- Revoke confirmation modal -->
+    <div class="modal-overlay" id="revokeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card confirm-dialog">
+            <span class="modal-icon"><i class="fas fa-ban" aria-hidden="true"></i></span>
+            <h3 id="modalTitle" data-i18n="apiKeys.revokeModalTitle">Revoke API Key</h3>
+            <p data-i18n="apiKeys.revokeModalDesc">This action cannot be undone. The key will immediately stop working in any pipeline using it.</p>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="modalCancel" data-i18n="common.cancel">Cancel</button>
+                <button class="btn-danger" id="modalConfirm"><i class="fas fa-ban" aria-hidden="true"></i> <span data-i18n="apiKeys.revokeModalConfirm">Revoke</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete confirmation modal -->
+    <div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-card confirm-dialog">
+            <span class="modal-icon"><i class="fas fa-trash-alt" aria-hidden="true"></i></span>
+            <h3 id="deleteModalTitle"><span data-i18n="apiKeys.deleteModalTitle">Delete '<span id="deleteKeyName"></span>'</span></h3>
+            <p data-i18n="apiKeys.deleteModalDesc">This will permanently remove this revoked key. This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="deleteModalCancel" data-i18n="common.cancel">Cancel</button>
+                <button class="btn-danger" id="deleteModalConfirm"><i class="fas fa-trash-alt" aria-hidden="true"></i> <span data-i18n="apiKeys.deleteModalConfirm">Delete permanently</span></button>
+            </div>
+        </div>
+    </div>
+
+    <script nonce="{{ csp_nonce }}">
+    (function() {
+        var keysList = document.getElementById('keysList');
+        var emptyState = document.getElementById('emptyState');
+        var createForm = document.getElementById('createForm');
+        var rawKeyDisplay = document.getElementById('rawKeyDisplay');
+        var loadingSkeleton = document.getElementById('loadingSkeleton');
+        var errorState = document.getElementById('errorState');
+
+        if (!keysList) return; // Upgrade notice shown
+
+        var btnShowCreate = document.getElementById('btnShowCreate');
+        var btnCancelCreate = document.getElementById('btnCancelCreate');
+        var btnSubmitCreate = document.getElementById('btnSubmitCreate');
+        var btnCopy = document.getElementById('btnCopy');
+        var btnRetry = document.getElementById('btnRetry');
+        var toastContainer = document.getElementById('toastContainer');
+
+        // --- Toast ---
+        function showToast(message, type) {
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            var icon = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-exclamation-triangle';
+            toast.innerHTML = '<i class="fas ' + icon + '"></i> <span>' + escapeHtml(message) + '</span><button class="toast-close" aria-label="Close">&times;</button>';
+            toast.querySelector('.toast-close').addEventListener('click', function() { toast.remove(); });
+            toastContainer.appendChild(toast);
+            setTimeout(function() { if (toast.parentNode) toast.remove(); }, 4000);
+        }
+
+        // --- Modal ---
+        var revokeModal = document.getElementById('revokeModal');
+        var modalCancel = document.getElementById('modalCancel');
+        var modalConfirm = document.getElementById('modalConfirm');
+        var pendingRevokeId = null;
+
+        function openRevokeModal(id) {
+            pendingRevokeId = id;
+            revokeModal.classList.add('active');
+            modalCancel.focus();
+        }
+
+        function closeRevokeModal() {
+            revokeModal.classList.remove('active');
+            pendingRevokeId = null;
+        }
+
+        modalCancel.addEventListener('click', closeRevokeModal);
+        revokeModal.addEventListener('click', function(e) {
+            if (e.target === revokeModal) closeRevokeModal();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && revokeModal.classList.contains('active')) closeRevokeModal();
+        });
+
+        modalConfirm.addEventListener('click', async function() {
+            if (!pendingRevokeId) return;
+            modalConfirm.disabled = true;
+            modalConfirm.textContent = t('apiKeys.revoking');
+            var resp = await fetch('/api/v1/keys/' + pendingRevokeId, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-Token': getCsrfToken() },
+            });
+            closeRevokeModal();
+            modalConfirm.disabled = false;
+            modalConfirm.innerHTML = '<i class="fas fa-ban" aria-hidden="true"></i> ' + t('apiKeys.revokeModalConfirm');
+            if (resp.ok) {
+                showToast(t('apiKeys.revokedSuccess'), 'success');
+                loadKeys();
+            } else {
+                showToast(t('apiKeys.revokeFailed'), 'error');
+            }
+        });
+
+        // --- Delete modal ---
+        var deleteModal = document.getElementById('deleteModal');
+        var deleteModalCancel = document.getElementById('deleteModalCancel');
+        var deleteModalConfirm = document.getElementById('deleteModalConfirm');
+        var pendingDeleteId = null;
+        var pendingDeleteName = null;
+
+        function openDeleteModal(id, name) {
+            pendingDeleteId = id;
+            pendingDeleteName = name;
+            document.getElementById('deleteKeyName').textContent = name;
+            document.getElementById('deleteModalTitle').innerHTML = t('apiKeys.deleteModalTitle', { name: escapeHtml(name) });
+            deleteModal.classList.add('active');
+            deleteModalCancel.focus();
+        }
+
+        function closeDeleteModal() {
+            deleteModal.classList.remove('active');
+            pendingDeleteId = null;
+            pendingDeleteName = null;
+        }
+
+        deleteModalCancel.addEventListener('click', closeDeleteModal);
+        deleteModal.addEventListener('click', function(e) {
+            if (e.target === deleteModal) closeDeleteModal();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && deleteModal.classList.contains('active')) closeDeleteModal();
+        });
+
+        deleteModalConfirm.addEventListener('click', async function() {
+            if (!pendingDeleteId) return;
+            deleteModalConfirm.disabled = true;
+            deleteModalConfirm.textContent = t('apiKeys.deleting');
+            var resp = await fetch('/api/v1/keys/' + pendingDeleteId + '/delete', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': getCsrfToken() },
+            });
+            closeDeleteModal();
+            deleteModalConfirm.disabled = false;
+            deleteModalConfirm.innerHTML = '<i class="fas fa-trash-alt" aria-hidden="true"></i> ' + t('apiKeys.deleteModalConfirm');
+            if (resp.ok) {
+                showToast(t('apiKeys.deletedSuccess', { name: pendingDeleteName }), 'success');
+                loadKeys();
+            } else {
+                showToast(t('apiKeys.deleteFailed'), 'error');
+            }
+        });
+
+        // --- Create form ---
+        btnShowCreate.addEventListener('click', function() {
+            createForm.classList.add('visible');
+            btnShowCreate.style.display = 'none';
+            document.getElementById('keyName').focus();
+        });
+
+        btnCancelCreate.addEventListener('click', function() {
+            createForm.classList.remove('visible');
+            btnShowCreate.style.display = '';
+        });
+
+        // Enter key submits create form
+        document.getElementById('keyName').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); btnSubmitCreate.click(); }
+        });
+
+        btnCopy.addEventListener('click', function() {
+            var key = document.getElementById('rawKeyValue').textContent;
+            navigator.clipboard.writeText(key).then(function() {
+                btnCopy.innerHTML = '<i class="fas fa-check"></i> ' + t('common.copied');
+                setTimeout(function() { btnCopy.innerHTML = '<i class="fas fa-copy" aria-hidden="true"></i> ' + t('apiKeys.copyToClipboard'); }, 2000);
+            });
+        });
+
+        function getCsrfToken() {
+            var m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
+            return m ? decodeURIComponent(m[1]) : '';
+        }
+
+        function escapeHtml(s) {
+            var div = document.createElement('div');
+            div.textContent = s;
+            return div.innerHTML;
+        }
+
+        btnSubmitCreate.addEventListener('click', async function() {
+            var name = document.getElementById('keyName').value.trim() || 'API Key';
+            btnSubmitCreate.disabled = true;
+            btnSubmitCreate.textContent = t('apiKeys.creating');
+
+            try {
+                var resp = await fetch('/api/v1/keys', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
+                    body: JSON.stringify({ name: name }),
+                });
+                if (!resp.ok) {
+                    var err = await resp.json();
+                    showToast(err.detail || t('apiKeys.createFailed'), 'error');
+                    return;
+                }
+                var data = await resp.json();
+                document.getElementById('rawKeyValue').textContent = data.raw_key;
+                rawKeyDisplay.classList.add('visible');
+                rawKeyDisplay.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                createForm.classList.remove('visible');
+                btnShowCreate.style.display = '';
+                document.getElementById('keyName').value = '';
+                showToast(t('apiKeys.createdSuccess'), 'success');
+                loadKeys();
+            } catch (e) {
+                showToast(t('apiKeys.createNetworkError'), 'error');
+            } finally {
+                btnSubmitCreate.disabled = false;
+                btnSubmitCreate.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i> ' + t('apiKeys.createBtn');
+            }
+        });
+
+        function renderKey(k) {
+            var isActive = k.is_active;
+            var lastUsed = k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : t('apiKeys.lastUsedNever');
+            var created = k.created_at ? new Date(k.created_at).toLocaleDateString() : '';
+            var statusIcon = isActive ? 'fa-check-circle' : 'fa-ban';
+            var statusLabel = isActive ? t('apiKeys.statusActive') : t('apiKeys.statusRevoked');
+
+            var card = document.createElement('div');
+            card.className = 'key-card' + (isActive ? '' : ' revoked');
+            card.innerHTML =
+                '<div class="key-info">' +
+                    '<div class="key-name">' + escapeHtml(k.name) +
+                        ' <span class="status-badge ' + (isActive ? 'active' : 'revoked') + '"><i class="fas ' + statusIcon + '"></i> ' + statusLabel + '</span>' +
+                    '</div>' +
+                    '<div class="key-prefix">' + escapeHtml(k.key_prefix) + '••••••••</div>' +
+                    '<div class="key-meta">' +
+                        '<span><i class="fas fa-calendar"></i> ' + t('apiKeys.created') + ' ' + escapeHtml(created) + '</span>' +
+                        '<span><i class="fas fa-clock"></i> ' + t('apiKeys.lastUsed') + ' ' + escapeHtml(lastUsed) + '</span>' +
+                        '<span><i class="fas fa-chart-bar"></i> ' + (Number(k.usage_count) || 0) + ' ' + t('apiKeys.requests') + '</span>' +
+                    '</div>' +
+                '</div>' +
+                (isActive
+                    ? '<button class="btn-revoke" data-id="' + escapeHtml(k.id) + '"><i class="fas fa-ban" aria-hidden="true"></i> ' + t('apiKeys.revokeBtn') + '</button>'
+                    : '<button class="btn-delete" data-id="' + escapeHtml(k.id) + '"><i class="fas fa-trash-alt" aria-hidden="true"></i> ' + t('apiKeys.deleteBtn') + '</button>');
+
+            var revokeBtn = card.querySelector('.btn-revoke');
+            if (revokeBtn) revokeBtn.addEventListener('click', function() { openRevokeModal(k.id); });
+            var deleteBtn = card.querySelector('.btn-delete');
+            if (deleteBtn) deleteBtn.addEventListener('click', function() { openDeleteModal(k.id, k.name); });
+            return card;
+        }
+
+        async function loadKeys() {
+            // Show skeleton, hide empty/error
+            loadingSkeleton.style.display = '';
+            emptyState.classList.add('d-none');
+            errorState.classList.add('d-none');
+            keysList.querySelectorAll('.key-card').forEach(function(c) { c.remove(); });
+
+            try {
+                var resp = await fetch('/api/v1/keys');
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                var keys = await resp.json();
+
+                loadingSkeleton.style.display = 'none';
+                keysList.querySelectorAll('.key-card').forEach(function(c) { c.remove(); });
+
+                if (keys.length === 0) {
+                    emptyState.classList.remove('d-none');
+                } else {
+                    keys.forEach(function(k) { keysList.appendChild(renderKey(k)); });
+                }
+            } catch (e) {
+                console.error('Failed to load keys', e);
+                loadingSkeleton.style.display = 'none';
+                errorState.classList.remove('d-none');
+            }
+        }
+
+        btnRetry.addEventListener('click', loadKeys);
+
+        // Re-render keys when language changes so dynamic strings update
+        document.addEventListener('languageChanged', function() { loadKeys(); });
+
+        loadKeys();
+    })();
+    </script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var hamburger = document.getElementById('navHamburger');
+    var navLinks = document.getElementById('navLinks');
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('mobile-open');
+            hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+        });
+        navLinks.querySelectorAll('a').forEach(function(link) {
+            link.addEventListener('click', function() {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('mobile-open');
+                hamburger.setAttribute('aria-expanded', 'false');
+            });
+        });
+    }
+})();
+    </script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var sel = document.getElementById('langSelector');
+    if (!sel) return;
+    sel.querySelectorAll('.lang-option').forEach(function(opt) {
+        opt.addEventListener('click', function() {
+            setLanguage(this.getAttribute('data-lang'));
+        });
+    });
+})();
+    </script>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand">PBI Score</a>
+                    <span class="footer-copy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing">Pricing</a>
+                    <a href="/terms">Terms</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="mailto:support@pbiscore.com">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

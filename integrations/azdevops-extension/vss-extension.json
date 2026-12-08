@@ -1,0 +1,22 @@
+{
+    "manifestVersion": 1,
+    "id": "pbiscore-audit",
+    "publisher": "PBIScore",
+    "version": "1.0.0",
+    "name": "PBI Score Audit",
+    "description": "Audit Power BI model quality in your Azure Pipelines",
+    "categories": ["Azure Pipelines"],
+    "targets": [{ "id": "Microsoft.VisualStudio.Services" }],
+    "contributions": [
+        {
+            "id": "pbiscore-audit-task",
+            "type": "ms.vss-distributed-task.task",
+            "targets": ["ms.vss-distributed-task.tasks"],
+            "properties": { "name": "." }
+        }
+    ],
+    "files": [
+        { "path": "dist" },
+        { "path": "task.json" }
+    ]
+}

@@ -1,0 +1,116 @@
+table Sales
+	lineageTag: 11111111-0000-0000-0000-000000000001
+
+	column cd_SalesId
+		dataType: int64
+		formatString: 0
+		lineageTag: 11111111-0000-0000-0000-000000000011
+		summarizeBy: none
+		sourceColumn: cd_SalesId
+
+	column cd_ProductId
+		dataType: int64
+		formatString: 0
+		lineageTag: 11111111-0000-0000-0000-000000000012
+		summarizeBy: none
+		sourceColumn: cd_ProductId
+
+	column cd_CustomerId
+		dataType: int64
+		formatString: 0
+		lineageTag: 11111111-0000-0000-0000-000000000013
+		summarizeBy: none
+		sourceColumn: cd_CustomerId
+
+	column dt_OrderDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 11111111-0000-0000-0000-000000000014
+		summarizeBy: none
+		sourceColumn: dt_OrderDate
+
+	column dt_ShipDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 11111111-0000-0000-0000-000000000015
+		summarizeBy: none
+		sourceColumn: dt_ShipDate
+
+	column vl_Amount
+		dataType: double
+		lineageTag: 11111111-0000-0000-0000-000000000016
+		summarizeBy: sum
+		sourceColumn: vl_Amount
+
+	column vl_Cost
+		dataType: double
+		lineageTag: 11111111-0000-0000-0000-000000000017
+		summarizeBy: sum
+		sourceColumn: vl_Cost
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 11111111-0000-0000-0000-000000000018
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+	column OrderFlag
+		dataType: boolean
+		lineageTag: 11111111-0000-0000-0000-000000000019
+		summarizeBy: none
+		sourceColumn: OrderFlag
+
+	/// Total sales amount across the current filter context.
+	measure 'Total Sales' = SUM(Sales[vl_Amount])
+		formatString: #,0.00
+		displayFolder: Sales
+		lineageTag: 11111111-0000-0000-0000-000000000021
+
+	/// Total cost across the current filter context.
+	measure 'Total Cost' = SUM(Sales[vl_Cost])
+		formatString: #,0.00
+		displayFolder: Sales
+		lineageTag: 11111111-0000-0000-0000-000000000022
+
+	/// Gross margin as a fraction of sales; safe against zero sales.
+	measure 'Margin %' = DIVIDE([Total Sales] - [Total Cost], [Total Sales])
+		formatString: 0.0%
+		displayFolder: Margin
+		lineageTag: 11111111-0000-0000-0000-000000000023
+
+	measure 'Margin Unsafe' = ([Total Sales] - [Total Cost]) / [Total Sales]
+		formatString: 0.0%
+		lineageTag: 11111111-0000-0000-0000-000000000024
+
+	measure 'Sales 2021' = CALCULATE([Total Sales], YEAR(Sales[dt_OrderDate]) = 2021)
+		formatString: #,0.00
+		lineageTag: 11111111-0000-0000-0000-000000000025
+
+	measure 'Sales Filter Table' = CALCULATE([Total Sales], FILTER(Sales, Sales[vl_Amount] > 100))
+		formatString: #,0.00
+		lineageTag: 11111111-0000-0000-0000-000000000026
+
+	measure 'Sales Iterator' = SUMX(Sales, Sales[vl_Amount])
+		formatString: #,0.00
+		lineageTag: 11111111-0000-0000-0000-000000000027
+
+	measure 'Sales Safe' = IFERROR([Total Sales] / [Total Cost], 0)
+		formatString: #,0.00
+		lineageTag: 11111111-0000-0000-0000-000000000028
+
+	measure 'test_Sales Old' = [Total Sales]
+		formatString: #,0.00
+		lineageTag: 11111111-0000-0000-0000-000000000029
+
+	measure 'Nested Iterators' = SUMX(Customer, SUMX(Sales, Sales[vl_Amount] * Sales[Quantity]))
+		formatString: #,0.00
+		lineageTag: 11111111-0000-0000-0000-00000000002a
+
+	partition Sales = m
+		mode: import
+		source =
+			let
+				Source = #"Source"
+			in
+				Source

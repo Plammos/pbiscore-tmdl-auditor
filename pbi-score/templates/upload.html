@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>Upload Model — PBI Score</title>
+    <meta name="description" content="Upload your Power BI TMDL model folder for instant quality auditing.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <link rel="stylesheet" href="/static/css/inner-pages.css?v=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <script src="/static/js/i18n.js"></script>
+</head>
+
+<body>
+<noscript>
+    <div style="padding:2rem;text-align:center;font-family:system-ui;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;">
+        This site requires JavaScript to function. Please enable JavaScript in your browser settings.
+    </div>
+</noscript>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-light-theme" id="navbar">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" data-i18n-aria-label="nav.toggleNavigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"{{ ' class="active"' if active_page == 'analyze' else '' }}><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"{{ ' class="active"' if active_page == 'settings' else '' }}><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"{{ ' class="active"' if active_page == 'api_keys' else '' }}><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"{{ ' class="active"' if active_page == 'api_docs' else '' }}><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community"{{ ' class="active"' if active_page == 'community' else '' }}><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <input type="hidden" id="csrf_token" value="{{ csrf_token }}">
+
+    <!-- Upload Section -->
+    <section class="upload-section" id="main-content">
+        <div class="upload-container">
+            <div class="page-header">
+                <div class="upload-steps">
+                    <span class="upload-step upload-step--active" data-i18n="upload.stepUpload">Upload</span>
+                    <span class="upload-step__connector"></span>
+                    <span class="upload-step" data-i18n="upload.stepAnalyze">Analyze</span>
+                    <span class="upload-step__connector"></span>
+                    <span class="upload-step" data-i18n="upload.stepReport">Report</span>
+                </div>
+                <h1 data-i18n="upload.title">Upload your <span class="text-gradient">TMDL model</span></h1>
+            </div>
+
+            <div class="upload-profile-selector" id="profileSelector">
+                <label for="profileDropdown" style="font-size:0.85rem; font-weight:600; color:var(--color-text-secondary);">
+                    <i class="fas fa-user-cog" aria-hidden="true"></i> <span data-i18n="upload.auditProfileLabel">Audit Profile:</span>
+                </label>
+                <select id="profileDropdown">
+                    <option value="" data-i18n="common.loading">Loading…</option>
+                </select>
+            </div>
+
+            <button type="button" class="upload-zone" id="uploadZone"
+                 aria-label="Upload TMDL folder — drag and drop files or click to browse" data-i18n-aria-label="upload.dropzoneAriaLabel">
+                <div class="upload-icon"><i class="fas fa-folder-open" aria-hidden="true"></i></div>
+                <span class="upload-zone__title" data-i18n="upload.dropTitle">Drop your folder here</span>
+                <span class="upload-zone__subtitle" data-i18n="upload.dropSubtitle">or click to browse for your <code>.SemanticModel/definition/</code> folder</span>
+                <span class="btn btn-outline" aria-hidden="true" data-i18n="upload.selectFolder">Select folder</span>
+                <input type="file" class="file-input" id="fileInput" webkitdirectory directory multiple aria-label="Select TMDL folder">
+
+                <div class="file-info" id="fileInfo">
+                    <span id="fileCount">0 files</span> <span data-i18n="upload.selected">selected</span>
+                </div>
+            </button>
+
+            <!-- Upload Validation Warnings -->
+            <div class="upload-warnings" id="uploadWarnings">
+                <div id="warningContent"></div>
+            </div>
+
+            <div class="audit-dimensions">
+                <span class="audit-dimension"><i class="fas fa-spell-check" aria-hidden="true"></i> <span data-i18n="upload.dimensionNomenclature">Nomenclature</span> <span class="audit-dimension__pct" data-i18n="upload.dimensionNomenclaturePct">20%</span></span>
+                <span class="audit-dimension"><i class="fas fa-calculator" aria-hidden="true"></i> <span data-i18n="upload.dimensionDax">DAX</span> <span class="audit-dimension__pct" data-i18n="upload.dimensionDaxPct">30%</span></span>
+                <span class="audit-dimension"><i class="fas fa-project-diagram" aria-hidden="true"></i> <span data-i18n="upload.dimensionRelationships">Relationships</span> <span class="audit-dimension__pct" data-i18n="upload.dimensionRelationshipsPct">30%</span></span>
+                <span class="audit-dimension"><i class="fas fa-shield-halved" aria-hidden="true"></i> <span data-i18n="upload.dimensionGovernance">Governance</span> <span class="audit-dimension__pct" data-i18n="upload.dimensionGovernancePct">20%</span></span>
+            </div>
+
+            <div class="text-center mt-3">
+                <button class="btn btn-primary btn-lg" id="auditBtn" disabled>
+                    <i class="fas fa-play" aria-hidden="true"></i>
+                    <span data-i18n="upload.runAudit">Run Audit</span>
+                </button>
+            </div>
+
+            <div class="text-center upload-trust">
+                <span class="upload-trust-badge">
+                    <i class="fas fa-shield-check" aria-hidden="true"></i> <span data-i18n="upload.trustBadge">Files are processed in memory and deleted immediately. Nothing is stored.</span>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Processing Overlay -->
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="spinner"></div>
+        <p class="processing-text" data-i18n="upload.processingText">Analyzing your model…</p>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div id="errorToast" class="error-toast" role="alert" aria-live="assertive"></div>
+
+    <script nonce="{{ csp_nonce }}" src="/static/js/custom-select.js?v=3.0"></script>
+    <script nonce="{{ csp_nonce }}" src="/static/js/upload.js"></script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var hamburger = document.getElementById('navHamburger');
+    var navLinks = document.getElementById('navLinks');
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('mobile-open');
+            hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+        });
+        navLinks.querySelectorAll('a').forEach(function(link) {
+            link.addEventListener('click', function() {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('mobile-open');
+                hamburger.setAttribute('aria-expanded', 'false');
+            });
+        });
+    }
+})();
+    </script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var sel = document.getElementById('langSelector');
+    if (!sel) return;
+    sel.querySelectorAll('.lang-option').forEach(function(opt) {
+        opt.addEventListener('click', function() {
+            setLanguage(this.getAttribute('data-lang'));
+        });
+    });
+})();
+    </script>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand">PBI Score</a>
+                    <span class="footer-copy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing">Pricing</a>
+                    <a href="/terms">Terms</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="mailto:support@pbiscore.com">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

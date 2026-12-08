@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.pytest_cache/
+.coverage
+
+# Virtual Environment
+.venv/
+
+# Environment
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# AI Agent Config
+.gemini/
+.claude/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Output
+output/
+*.html
+!pbi-score/app/reporter/template.html
+!pbi-score/templates/**/*.html
+!pbi-score/email-templates/*.html
+
+# Wiki sync state
+.wiki_state.json
+
+# Ngrok
+ngrok/
+
+# Large binary files
+*.jpg
+*.png
+*.gif
+*.bmp
+*.ico
+
+# Exception: committed static assets for the app UI
+!pbi-score/static/images/*.png
+!pbi-score/static/images/*.jpg
+!pbi-score/static/images/*.webp
+!pbi-score/static/images/favicon.ico
+
+# Database local
+*.db
+*.sqlite3
+
+# Stripe CLI binary
+stripe_*/
+
+# Agent tooling (não é código do projeto)
+.agents/
+skills-lock.json
+
+# Supabase local (config gerado, NÃO migrações)
+supabase/.temp/
+
+# Git worktrees
+.worktrees/
+.vercel
+
+# Skill eval workspaces
+pbiscore-marketing-audit-workspace/

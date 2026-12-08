@@ -1,0 +1,52 @@
+name: Cleanup Stale Branches
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'  # Monday 9am UTC
+  workflow_dispatch:       # Manual trigger
+
+jobs:
+  find-stale:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find stale branches
+        id: stale
+        run: |
+          STALE=""
+          for branch in $(git branch -r --format='%(refname:short)' | grep -v 'origin/main\|origin/HEAD'); do
+            last_commit=$(git log -1 --format='%ci' "$branch")
+            days_ago=$(( ($(date +%s) - $(date -d "$last_commit" +%s)) / 86400 ))
+            if [ "$days_ago" -gt 30 ]; then
+              STALE="${STALE}- \`${branch#origin/}\` (${days_ago} dias sem commits)\n"
+            fi
+          done
+          if [ -n "$STALE" ]; then
+            echo "found=true" >> $GITHUB_OUTPUT
+            echo "list<<EOF" >> $GITHUB_OUTPUT
+            echo -e "$STALE" >> $GITHUB_OUTPUT
+            echo "EOF" >> $GITHUB_OUTPUT
+          else
+            echo "found=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create issue for stale branches
+        if: steps.stale.outputs.found == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🧹 Branches stale detectadas',
+              body: `The following branches have had no commits for more than 30 days:\n\n${process.env.STALE_LIST}\nPlease review and delete any that are no longer needed.`,
+              labels: ['chore']
+            });
+        env:
+          STALE_LIST: ${{ steps.stale.outputs.list }}

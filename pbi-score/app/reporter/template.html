@@ -1,0 +1,4417 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Report: {{ report_name }} — PBI Score</title>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: 'base',
+            themeVariables: {
+                primaryColor: '#d0ecef',
+                lineColor: '#94a3b8',
+                edgeLabelBackground: '#ffffff',
+                fontSize: '13px',
+                fontFamily: 'Inter, Segoe UI, sans-serif',
+                clusterBkg: '#f8fafc',
+                clusterBorder: '#cbd5e1',
+                nodeTextColor: '#1e293b'
+            },
+            flowchart: {
+                htmlLabels: true,
+                useMaxWidth: false,
+                curve: 'monotoneX',
+                padding: 30,
+                nodeSpacing: 50,
+                rankSpacing: 80
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await mermaid.run();
+            // Post-render: let SVG render at natural width (useMaxWidth: false)
+            // Only set min-width so small diagrams still fill the container
+            document.querySelectorAll('.mermaid-canvas .mermaid svg').forEach(svg => {
+                const container = svg.closest('.mermaid-canvas');
+                const containerWidth = container ? container.clientWidth - 64 : 700;
+                const svgWidth = parseFloat(svg.getAttribute('width') || '0');
+                if (svgWidth < containerWidth) {
+                    svg.style.width = '100%';
+                    svg.style.height = 'auto';
+                }
+                svg.removeAttribute('height');
+            });
+
+            // Wire zoom toolbar
+            document.querySelectorAll('.mermaid-action-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const canvas = btn.closest('.mermaid-wrapper').querySelector('.mermaid-canvas');
+                    const svg = canvas.querySelector('svg');
+                    if (!svg) return;
+                    const action = btn.getAttribute('data-zoom');
+                    const cur = parseFloat(svg.style.transform?.replace(/scale\(|\)/g, '') || '1');
+                    if (action === 'in') svg.style.transform = `scale(${Math.min(cur + 0.2, 2)})`;
+                    else if (action === 'out') svg.style.transform = `scale(${Math.max(cur - 0.2, 0.4)})`;
+                    else svg.style.transform = 'scale(1)';
+                    svg.style.transformOrigin = 'top left';
+                });
+            });
+        });
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #002530;
+            --secondary: #334155;
+            --accent: #003B4A;
+            --success: #10b981;
+            --warning: #F39200;
+            --danger: #ED1C24;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        [data-theme="dark"] {
+            --primary: #f1f5f9;
+            --secondary: #cbd5e1;
+            --accent: #00A5B5;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --border: #334155;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            line-height: 1.7;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #001820 0%, #002530 40%, #003040 100%);
+            color: white;
+            position: fixed;
+            height: 100vh;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 32px rgba(0, 0, 0, 0.25);
+            z-index: 100;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+
+        .brand {
+            font-size: 1.15rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: white;
+            padding: 0.5rem 0.5rem 1.25rem;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.01em;
+        }
+
+        .brand i {
+            color: #00A5B5;
+            font-size: 1.1rem;
+        }
+
+        .sidebar-section-label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #475569;
+            padding: 0.75rem 0.75rem 0.4rem;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+
+        .nav-item {
+            padding: 0.55rem 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            color: #8896ab;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.82rem;
+            position: relative;
+            border-left: 2px solid transparent;
+        }
+
+        .nav-item i {
+            width: 18px;
+            text-align: center;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .nav-item:hover {
+            background: rgba(0, 165, 181, 0.06);
+            color: #cbd5e1;
+            border-left-color: rgba(0, 165, 181, 0.3);
+        }
+
+        .nav-item:hover i {
+            opacity: 1;
+        }
+
+        .nav-item.active {
+            background: rgba(0, 165, 181, 0.1);
+            color: #f1f5f9;
+            border-left-color: #00A5B5;
+            box-shadow: inset 0 0 12px rgba(0, 165, 181, 0.05);
+        }
+
+        .nav-item.active i {
+            opacity: 1;
+            color: #00A5B5;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+            margin: 0.5rem 0;
+        }
+
+        .score-box {
+            margin-top: auto;
+            background: linear-gradient(135deg, rgba(0, 165, 181, 0.08) 0%, rgba(52, 211, 153, 0.06) 100%);
+            border: 1px solid rgba(0, 165, 181, 0.12);
+            padding: 1.25rem;
+            border-radius: 12px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .score-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circland thet 30% 70%, rgba(0, 165, 181, 0.04) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .overall-score {
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 2.75rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .grade-badge {
+            display: inline-block;
+            padding: 0.2rem 0.65rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            margin-top: 0.4rem;
+            color: white;
+            letter-spacing: 0.02em;
+        }
+
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #8896ab;
+            padding: 0.45rem 0.85rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            width: 100%;
+            justify-content: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .theme-toggle .theme-icon {
+            display: inline-block;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+
+        .theme-toggle .theme-icon.spin {
+            transform: rotate(360deg);
+        }
+
+        .main-content {
+            margin-left: 280px;
+            padding: 2.5rem 3rem;
+            width: calc(100% - 280px);
+            max-width: calc(100% - 280px);
+        }
+
+        .header {
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.6rem;
+            letter-spacing: -0.02em;
+        }
+
+        .meta-tags {
+            display: flex;
+            gap: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .meta-tags span,
+        .meta-tags a {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .section {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.03);
+            border: 1px solid var(--border);
+            transition: box-shadow 0.3s ease, transform 0.3s ease, opacity 0.6s ease;
+            /* Visible by default — JS adds .animate-in then .visible for progressive enhancement */
+            opacity: 1;
+            transform: none;
+        }
+
+        .section.animate-in {
+            opacity: 0;
+            transform: translateY(24px);
+        }
+
+        .section.animate-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .section {
+                opacity: 1;
+                transform: none;
+                transition: box-shadow 0.3s ease;
+            }
+        }
+
+        .section:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 8px 32px rgba(0, 0, 0, 0.06);
+        }
+
+        [data-theme="dark"] .section {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2), 0 4px 16px rgba(0, 0, 0, 0.15);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        [data-theme="dark"] .section:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), 0 8px 32px rgba(0, 165, 181, 0.08);
+            border-color: rgba(0, 165, 181, 0.15);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: transparent;
+            padding: 1rem 0;
+            transition: box-shadow 0.2s ease, background 0.2s ease;
+            border-bottom: 1px solid transparent;
+        }
+
+        .section-header.is-stuck {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            border-bottom-color: var(--border);
+        }
+
+        [data-theme="dark"] .section-header.is-stuck {
+            background: rgba(15, 23, 42, 0.92);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            letter-spacing: -0.01em;
+        }
+
+        .section-title i {
+            font-size: 1.1rem;
+            opacity: 0.65;
+            color: var(--accent);
+        }
+
+        .badge {
+            padding: 0.3rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: capitalize;
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .badge-warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .badge-error {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .badge-info {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        [data-theme="dark"] .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.25);
+        }
+
+        [data-theme="dark"] .badge-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.25);
+        }
+
+        [data-theme="dark"] .badge-error {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+
+        [data-theme="dark"] .badge-info {
+            background: rgba(96, 165, 250, 0.15);
+            color: #93c5fd;
+            border-color: rgba(96, 165, 250, 0.25);
+        }
+
+        .grid-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        [data-theme="dark"] .stat-card {
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+
+        [data-theme="dark"] .stat-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-value {
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 2.25rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .text-success {
+            color: var(--success);
+        }
+
+        .text-warning {
+            color: var(--warning);
+        }
+
+        .text-danger {
+            color: var(--danger);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 8px;
+            margin-top: 0.75rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 8px;
+            transition: width 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            background-image: linear-gradient(90deg, var(--fill-start), var(--fill-end));
+            box-shadow: 0 0 10px var(--fill-glow, transparent);
+        }
+
+        /* ── Phase 2: Score Gauges SVG ── */
+        .score-gauges-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .score-gauge {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .score-gauge svg {
+            width: 120px;
+            height: 120px;
+            transform: rotate(-90deg);
+        }
+
+        .gauge-disc {
+            fill: rgba(0, 0, 0, 0.06);
+            stroke: none;
+        }
+
+        [data-theme="dark"] .gauge-disc {
+            fill: rgba(255, 255, 255, 0.03);
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 3;
+            opacity: 0.25;
+        }
+
+        [data-theme="dark"] .gauge-bg {
+            stroke: rgba(255, 255, 255, 0.05);
+            opacity: 0.4;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke-width: 6;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .gauge-center {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .gauge-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            font-feature-settings: 'tnum' 1;
+        }
+
+        .gauge-unit {
+            font-size: 0.7rem;
+            font-weight: 600;
+            opacity: 0.5;
+        }
+
+        .gauge-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 0.15rem;
+        }
+
+        .total-problems-card {
+            background: var(--bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            min-height: 120px;
+            transition: all 0.25s ease;
+        }
+
+        .total-problems-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        [data-theme="dark"] .total-problems-card {
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .total-problems-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--danger);
+            line-height: 1;
+            font-feature-settings: 'tnum' 1;
+        }
+
+        .total-problems-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Severity Pill Bar ── */
+        .severity-pill-bar {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            padding: 1rem 1.25rem;
+            background: var(--bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-top: 1.5rem;
+            align-items: center;
+        }
+
+        [data-theme="dark"] .severity-pill-bar {
+            background: rgba(15, 23, 42, 0.5);
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .severity-pill-bar-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-right: 0.5rem;
+        }
+
+        .severity-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-feature-settings: 'tnum' 1;
+            transition: transform 0.2s;
+        }
+
+        .severity-pill:hover {
+            transform: scale(1.05);
+        }
+
+        .severity-pill.blocker {
+            background: rgba(239, 68, 68, 0.12);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .severity-pill.high {
+            background: rgba(249, 115, 22, 0.12);
+            color: #f97316;
+            border: 1px solid rgba(249, 115, 22, 0.2);
+        }
+
+        .severity-pill.medium {
+            background: rgba(234, 179, 8, 0.12);
+            color: #eab308;
+            border: 1px solid rgba(234, 179, 8, 0.2);
+        }
+
+        .severity-pill.low {
+            background: rgba(59, 130, 246, 0.10);
+            color: #3b82f6;
+            border: 1px solid rgba(59, 130, 246, 0.15);
+        }
+
+        .severity-pill .pill-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        /* ── Phase 1: Animated Counters ── */
+        .kpi-number {
+            font-feature-settings: 'tnum' 1;
+        }
+
+        /* ── Phase 4: Severity Badges ── */
+        .severity-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .severity-badge i {
+            font-size: 0.6rem;
+        }
+
+        .severity-blocker {
+            background: linear-gradient(135deg, #fecaca 0%, #fca5a5 100%);
+            color: #991b1b;
+            border: 1px solid #f87171;
+        }
+
+        .severity-high {
+            background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%);
+            color: #9a3412;
+            border: 1px solid #fb923c;
+        }
+
+        .severity-medium {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .severity-low {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        [data-theme="dark"] .severity-blocker {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+
+        [data-theme="dark"] .severity-high {
+            background: rgba(249, 115, 22, 0.2);
+            color: #fdba74;
+            border-color: rgba(249, 115, 22, 0.35);
+        }
+
+        [data-theme="dark"] .severity-medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fde68a;
+            border-color: rgba(245, 158, 11, 0.35);
+        }
+
+        [data-theme="dark"] .severity-low {
+            background: rgba(0, 165, 181, 0.2);
+            color: #80E0EB;
+            border-color: rgba(0, 165, 181, 0.35);
+        }
+
+        /* ── Phase 5: Critical Alert Cards ── */
+        .critical-alerts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+            counter-reset: critical-issue;
+        }
+
+        .alert-card {
+            counter-increment: critical-issue;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.25rem 1.5rem;
+            border-radius: 12px;
+            border-left: 4px solid var(--danger);
+            background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 100%);
+            border: 1px solid rgba(239, 68, 68, 0.15);
+            border-left: 4px solid var(--danger);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            opacity: 0;
+            transform: translateY(12px);
+            animation: alertSlideIn 0.5s ease forwards;
+        }
+
+        .alert-card:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .alert-card:nth-child(2) {
+            animation-delay: 0.25s;
+        }
+
+        .alert-card:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        .alert-card:nth-child(4) {
+            animation-delay: 0.55s;
+        }
+
+        .alert-card:nth-child(5) {
+            animation-delay: 0.7s;
+        }
+
+        .alert-card:nth-child(6) {
+            animation-delay: 0.85s;
+        }
+
+        @keyframes alertSlideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .alert-card {
+                opacity: 1;
+                transform: none;
+                animation: none;
+            }
+        }
+
+        .alert-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(239, 68, 68, 0.12), 0 0 0 1px rgba(239, 68, 68, 0.08);
+        }
+
+        .alert-card .alert-num {
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: var(--danger);
+            color: white;
+            display: grid;
+            place-items: center;
+            font-size: 0.75rem;
+            font-weight: 800;
+            font-family: var(--mono, 'Fira Code', monospace);
+        }
+
+        .alert-card .alert-num::after {
+            content: counter(critical-issue);
+        }
+
+        .alert-card .alert-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .alert-card .alert-body span {
+            font-size: 0.88rem;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        .alert-card .alert-severity {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            background: rgba(239, 68, 68, 0.12);
+            color: var(--danger);
+            margin-top: 0.5rem;
+            display: inline-block;
+        }
+
+        [data-theme="dark"] .alert-card {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.06) 0%, rgba(239, 68, 68, 0.03) 100%);
+            border-color: rgba(239, 68, 68, 0.15);
+            border-left-color: var(--danger);
+        }
+
+        [data-theme="dark"] .alert-card:hover {
+            box-shadow: 0 4px 24px rgba(239, 68, 68, 0.15);
+        }
+
+
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding: 1.25rem;
+            background: linear-gradient(135deg, rgba(0, 59, 74, 0.04) 0%, rgba(16, 185, 129, 0.04) 100%);
+            border-radius: 12px;
+            border: 1px solid rgba(0, 59, 74, 0.1);
+            backdrop-filter: blur(4px);
+        }
+
+        [data-theme="dark"] .kpi-row {
+            background: linear-gradient(135deg, rgba(0, 165, 181, 0.06) 0%, rgba(52, 211, 153, 0.04) 100%);
+            border-color: rgba(0, 165, 181, 0.12);
+        }
+
+        .kpi-item {
+            text-align: center;
+            padding: 0.5rem 0;
+        }
+
+        .kpi-number {
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--accent);
+            display: block;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-weight: 500;
+            margin-top: 0.15rem;
+        }
+
+        .audit-metadata {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            padding: 0.8rem 1.15rem;
+            background: var(--bg);
+            border-radius: 10px;
+            border-left: 3px solid var(--accent);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent);
+        }
+
+        .audit-metadata span {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .violation-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        .violation-table th,
+        .violation-table td {
+            padding: 0.7rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .violation-table th {
+            background: var(--bg);
+            font-weight: 600;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .violation-table tbody tr {
+            transition: background 0.15s;
+        }
+
+        .violation-table tbody tr:nth-child(even) {
+            background: color-mix(in srgb, var(--bg) 50%, transparent);
+        }
+
+        .violation-table tr:hover {
+            background: color-mix(in srgb, var(--accent) 8%, transparent);
+        }
+
+        .issue-card {
+            background: var(--bg);
+            padding: 1.25rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid var(--warning);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--warning);
+            transition: all 0.2s;
+        }
+
+        .issue-card:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] .issue-card {
+            border-color: rgba(255, 255, 255, 0.06);
+            border-left-color: var(--warning);
+        }
+
+        [data-theme="dark"] .issue-card:hover {
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .issue-card.success {
+            border-left-color: var(--success);
+        }
+
+        .issue-card.error {
+            border-left-color: var(--danger);
+        }
+
+        .issue-card.warning {
+            border-left-color: var(--warning);
+        }
+
+        .issue-card h4 {
+            margin-bottom: 0.35rem;
+            color: var(--primary);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .issue-card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 0.88rem;
+        }
+
+        .correction-card {
+            background: var(--bg);
+            padding: 1.25rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            transition: all 0.2s;
+        }
+
+        .correction-card:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] .correction-card {
+            border-color: rgba(255, 255, 255, 0.06);
+            border-left-color: var(--accent);
+        }
+
+        .correction-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .correction-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            opacity: 0.7;
+        }
+
+        .correction-meta {
+            display: flex;
+            gap: 1.5rem;
+            margin: 0.5rem 0;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            flex-wrap: wrap;
+        }
+
+        .correction-action {
+            background: var(--surface);
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            margin-top: 0.6rem;
+            border: 1px solid var(--border);
+            font-size: 0.88rem;
+        }
+
+        .correction-example {
+            display: flex;
+            gap: 2rem;
+            margin-top: 0.75rem;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .correction-example code {
+            background: #f1f5f9;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        [data-theme="dark"] .correction-example code {
+            background: #334155;
+        }
+
+        .mermaid-wrapper {
+            background: var(--bg);
+            padding: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
+            border: 1px solid var(--border);
+        }
+
+        [data-theme="dark"] .mermaid-wrapper {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .mermaid-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1.25rem;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .mermaid-toolbar-title {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .mermaid-toolbar-title i {
+            color: var(--accent);
+            font-size: 0.85rem;
+        }
+
+        .mermaid-toolbar-actions {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .mermaid-action-btn {
+            background: none;
+            border: 1px solid var(--border);
+            padding: 0.3rem 0.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .mermaid-action-btn:hover {
+            background: color-mix(in srgb, var(--accent) 8%, transparent);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .mermaid-canvas {
+            padding: 2rem;
+            overflow-x: auto;
+            min-height: 200px;
+        }
+
+        .mermaid-canvas .mermaid svg {
+            min-width: 700px;
+        }
+
+        /* Prevent Mermaid from clipping node label text */
+        .mermaid-canvas .mermaid svg foreignObject {
+            overflow: visible !important;
+        }
+
+        .mermaid-canvas .mermaid svg .nodeLabel {
+            overflow: visible !important;
+            white-space: nowrap !important;
+        }
+
+        .mermaid-canvas .mermaid svg .cluster-label .nodeLabel {
+            overflow: visible !important;
+            white-space: nowrap !important;
+        }
+
+        .mermaid-legend {
+            padding: 0.75rem 1.25rem;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.65rem;
+            border-radius: 20px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .legend-swatch {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .legend-line {
+            display: inline-block;
+            width: 18px;
+            height: 2px;
+            flex-shrink: 0;
+            border-radius: 1px;
+        }
+
+        .legend-line.dashed {
+            background: none;
+            border-top: 2px dashed;
+        }
+
+        /* Dark mode Mermaid — full readability overrides */
+        [data-theme="dark"] .mermaid-canvas .edgeLabel {
+            background: var(--bg) !important;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .edgeLabel span,
+        [data-theme="dark"] .mermaid-canvas .edgeLabel p {
+            color: #e2e8f0 !important;
+            background: transparent !important;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .edgeLabel foreignObject {
+            background: rgba(15, 23, 42, 0.85) !important;
+            border-radius: 4px;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .nodeLabel {
+            color: #e2e8f0 !important;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .node rect,
+        [data-theme="dark"] .mermaid-canvas .node polygon,
+        [data-theme="dark"] .mermaid-canvas .node circle {
+            fill: #1e293b !important;
+            stroke: #475569 !important;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .cluster rect {
+            fill: rgba(30, 41, 59, 0.6) !important;
+            stroke: #475569 !important;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .cluster-label .nodeLabel {
+            color: #94a3b8 !important;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .edgePath .path {
+            stroke: #64748b !important;
+        }
+
+        [data-theme="dark"] .mermaid-canvas .marker {
+            fill: #64748b !important;
+            stroke: #64748b !important;
+        }
+
+        .complexity-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .complexity-table th,
+        .complexity-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .complexity-table th {
+            background: var(--bg);
+            font-weight: 600;
+        }
+
+        .dax-code {
+            margin-top: 0.5rem;
+        }
+
+        .dax-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--accent);
+        }
+
+        .dax-pre {
+            background: #0d1117;
+            color: #e2e8f0;
+            padding: 0;
+            border-radius: 0 0 10px 10px;
+            font-size: 0.82rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: 320px;
+            line-height: 1.5;
+            margin-top: 0;
+            white-space: normal;
+            display: block;
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-top: none;
+            counter-reset: dax-line;
+        }
+
+        /* DAX Syntax Highlighting Tokens */
+        .dax-kw {
+            color: #ff7b72;
+            font-weight: 600;
+        }
+
+        .dax-fn {
+            color: #79c0ff;
+        }
+
+        .dax-str {
+            color: #a5d6ff;
+        }
+
+        .dax-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+
+        .dax-num {
+            color: #f2cc60;
+        }
+
+        .dax-pre-inner {
+            padding: 1rem 1rem 1rem 3.5rem;
+            counter-reset: dax-line;
+        }
+
+        .dax-pre .dax-line {
+            display: block;
+            position: relative;
+            margin: 0;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .dax-pre .dax-line::before {
+            counter-increment: dax-line;
+            content: counter(dax-line);
+            position: absolute;
+            left: -2.8rem;
+            width: 2rem;
+            text-align: right;
+            color: #475569;
+            font-size: 0.72rem;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .dax-editor-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #161b22;
+            border-radius: 10px 10px 0 0;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom: none;
+        }
+
+        .dax-editor-bar .editor-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .dax-editor-bar .editor-dots span {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .dax-editor-bar .editor-dots span:nth-child(1) {
+            background: #ff5f57;
+        }
+
+        .dax-editor-bar .editor-dots span:nth-child(2) {
+            background: #ffbd2e;
+        }
+
+        .dax-editor-bar .editor-dots span:nth-child(3) {
+            background: #28c840;
+        }
+
+        .dax-editor-bar .editor-label {
+            font-size: 0.72rem;
+            color: #8b949e;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-left: auto;
+        }
+
+        .dax-pre .kw {
+            color: #00A5B5;
+            font-weight: 600;
+        }
+
+        .dax-pre .fn {
+            color: #34d399;
+        }
+
+        .dax-pre .str {
+            color: #F5A623;
+        }
+
+        .dax-pre .num {
+            color: #f472b6;
+        }
+
+        .dax-copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #8b949e;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.72rem;
+            transition: all 0.2s;
+        }
+
+        .dax-copy-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+
+        /* Expandable details */
+        details {
+            margin-bottom: 0.5rem;
+        }
+
+        details summary {
+            cursor: pointer;
+            padding: 0.55rem 0.85rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-main);
+        }
+
+        details summary::-webkit-details-marker {
+            display: none;
+        }
+
+        details summary::before {
+            content: '\25b6';
+            font-size: 0.65rem;
+            transition: transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            color: var(--accent);
+            opacity: 0.6;
+        }
+
+        details[open] summary::before {
+            transform: rotate(90deg);
+        }
+
+        details summary:hover {
+            background: color-mix(in srgb, var(--accent) 5%, transparent);
+        }
+
+        details[open] summary {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .expand-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .expand-table td {
+            padding: 0.4rem 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .expand-table .col-current {
+            color: var(--danger);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .expand-table .col-arrow {
+            color: var(--text-muted);
+            text-align: center;
+            width: 30px;
+        }
+
+        .expand-table .col-suggested {
+            color: var(--success);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+
+        .expand-table .col-prefix {
+            color: var(--accent);
+            font-size: 0.8rem;
+        }
+
+        .expand-list {
+            list-style: none;
+            padding: 0;
+            margin: 0.5rem 0 0 0;
+        }
+
+        .expand-list li {
+            padding: 0.35rem 0.75rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .expand-list .measure-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+
+        .expand-list .measure-detail {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+
+
+        .text-muted {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+
+        .text-muted:hover {
+            opacity: 0.8;
+            text-decoration: underline;
+        }
+
+        .mt-4 {
+            margin-top: 1.5rem;
+        }
+
+        .mb-2 {
+            margin-bottom: 1rem;
+        }
+
+        /* ── Section Transitions (progressive enhancement) ── */
+        .section.animate-in {
+            opacity: 0;
+            transform: translateY(16px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .section.animate-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ── Scroll Progress Bar ────────────────────────── */
+        .scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 280px;
+            width: calc(100% - 280px);
+            height: 3px;
+            background: transparent;
+            z-index: 200;
+        }
+
+        .scroll-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            transition: width 0.1s linear;
+        }
+
+        /* ── Scroll to Top FAB ──────────────────────────── */
+        .scroll-top-fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            cursor: pointer;
+            z-index: 200;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+
+        .scroll-top-fab.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .scroll-top-fab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* ── Table Filter ───────────────────────────────── */
+        .table-filter {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text-main);
+            font-size: 0.85rem;
+            width: 100%;
+            max-width: 300px;
+            margin-bottom: 1rem;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .table-filter:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+        }
+
+        .table-filter::placeholder {
+            color: var(--text-muted);
+            opacity: 0.6;
+        }
+
+        /* ── Expand/Collapse All ────────────────────────── */
+        .toggle-all-btn {
+            background: none;
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--accent);
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .toggle-all-btn:hover {
+            background: color-mix(in srgb, var(--accent) 10%, transparent);
+            border-color: var(--accent);
+        }
+
+        /* ── Overall Score Glow ─────────────────────────── */
+        .overall-score {
+            font-size: 3rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ── Copy Toast (report) ────────────────────────── */
+        .report-toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #002530;
+            color: white;
+            padding: 0.6rem 1.25rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.2s;
+            pointer-events: none;
+        }
+
+        .report-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media print {
+            .sidebar {
+                display: none !important;
+            }
+
+            .main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+                padding: 1rem !important;
+            }
+
+            .scroll-progress,
+            .scroll-top-fab,
+            .report-toast,
+            .table-filter,
+            .toggle-all-btn,
+            .dax-copy-btn,
+            .er-diagram-wrapper {
+                display: none !important;
+            }
+
+            .mermaid-wrapper.print-only {
+                display: block !important;
+            }
+
+            .section {
+                opacity: 1 !important;
+                transform: none !important;
+                page-break-inside: avoid;
+                break-inside: avoid;
+                box-shadow: none;
+                border: 1px solid #e2e8f0;
+            }
+
+            body {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+
+        /* ── ER Diagram Canvas ── */
+        .er-diagram-wrapper {
+            background: var(--bg);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .04);
+            border: 1px solid var(--border);
+        }
+
+        [data-theme="dark"] .er-diagram-wrapper {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .2);
+            border-color: rgba(255, 255, 255, .06);
+        }
+
+        .er-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1.25rem;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .er-toolbar-title {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .er-toolbar-title i {
+            color: var(--accent);
+            font-size: .85rem;
+        }
+
+        .er-toolbar-actions {
+            display: flex;
+            gap: .25rem;
+        }
+
+        .er-action-btn {
+            background: none;
+            border: 1px solid var(--border);
+            padding: .3rem .5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: .75rem;
+            transition: all .2s;
+            display: inline-flex;
+            align-items: center;
+            gap: .3rem;
+        }
+
+        .er-action-btn:hover {
+            background: color-mix(in srgb, var(--accent) 8%, transparent);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .er-viewport {
+            position: relative;
+            width: 100%;
+            height: 700px;
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        .er-viewport:active {
+            cursor: grabbing;
+        }
+
+        .er-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4000px;
+            height: 3000px;
+            transform-origin: 0 0;
+        }
+
+        .er-svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Table cards */
+        .er-card {
+            position: absolute;
+            min-width: 180px;
+            max-width: 240px;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+            font-size: .78rem;
+            transition: box-shadow .2s, border-color .2s;
+            z-index: 2;
+        }
+
+        .er-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+            z-index: 10;
+        }
+
+        .er-card[data-type="fact"] {
+            border-color: #22c55e;
+        }
+
+        .er-card[data-type="dim"] {
+            border-color: #3b82f6;
+        }
+
+        .er-card[data-type="other"] {
+            border-color: #f59e0b;
+        }
+
+        [data-theme="dark"] .er-card {
+            background: #1e293b;
+            border-color: rgba(255, 255, 255, .1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+        }
+
+        [data-theme="dark"] .er-card[data-type="fact"] {
+            border-color: #22c55e;
+        }
+
+        [data-theme="dark"] .er-card[data-type="dim"] {
+            border-color: #3b82f6;
+        }
+
+        [data-theme="dark"] .er-card[data-type="other"] {
+            border-color: #f59e0b;
+        }
+
+        .er-card-header {
+            padding: .55rem .75rem;
+            font-weight: 700;
+            font-size: .78rem;
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .er-card-header.fact {
+            background: rgba(34, 197, 94, .08);
+            color: #16a34a;
+        }
+
+        .er-card-header.dim {
+            background: rgba(59, 130, 246, .08);
+            color: #2563eb;
+        }
+
+        .er-card-header.other {
+            background: rgba(245, 158, 11, .08);
+            color: #d97706;
+        }
+
+        [data-theme="dark"] .er-card-header.fact {
+            background: rgba(34, 197, 94, .12);
+            color: #4ade80;
+        }
+
+        [data-theme="dark"] .er-card-header.dim {
+            background: rgba(59, 130, 246, .12);
+            color: #60a5fa;
+        }
+
+        [data-theme="dark"] .er-card-header.other {
+            background: rgba(245, 158, 11, .12);
+            color: #fbbf24;
+        }
+
+        .er-card-columns {
+            list-style: none;
+            padding: .35rem .75rem;
+            margin: 0;
+        }
+
+        .er-card-columns li {
+            padding: .2rem 0;
+            font-size: .72rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: .35rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .er-card-columns li.pk {
+            color: #eab308;
+            font-weight: 600;
+        }
+
+        .er-card-columns li.fk {
+            color: #8b5cf6;
+            font-weight: 500;
+        }
+
+        .er-card-more {
+            padding: .25rem .75rem .4rem;
+            font-size: .68rem;
+            color: var(--text-muted);
+            opacity: .6;
+        }
+
+        /* SVG lines */
+        .er-link-ok {
+            stroke: #22c55e;
+            stroke-width: 2;
+            fill: none;
+            opacity: .6;
+        }
+
+        .er-link-problem {
+            stroke: #ef4444;
+            stroke-width: 2.5;
+            fill: none;
+            stroke-dasharray: 6 3;
+            opacity: .8;
+        }
+
+        .er-link-label {
+            font-size: 11px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            fill: var(--text-muted);
+        }
+
+        [data-theme="dark"] .er-link-label {
+            fill: #94a3b8;
+        }
+
+        /* ER Filter button */
+        .er-filter-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.3rem 0.75rem;
+            border-radius: 6px;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            background: rgba(245, 158, 11, 0.08);
+            color: #f59e0b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .er-filter-btn:hover:not(:disabled) {
+            background: rgba(245, 158, 11, 0.18);
+            border-color: rgba(245, 158, 11, 0.7);
+        }
+
+        .er-filter-btn.er-filter-active {
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #ef4444;
+        }
+
+        .er-filter-btn.er-filter-active:hover {
+            background: rgba(239, 68, 68, 0.22);
+        }
+
+        .er-toolbar-divider {
+            width: 1px;
+            height: 20px;
+            background: var(--border);
+            margin: 0 0.25rem;
+            flex-shrink: 0;
+        }
+
+        .er-card-dimmed {
+            transition: opacity 0.3s ease;
+        }
+
+        /* Minimap */
+        .er-minimap {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            width: 160px;
+            height: 110px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            opacity: .85;
+            z-index: 20;
+        }
+
+        .er-minimap canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .er-legend {
+            padding: .75rem 1.25rem;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: .5rem;
+            font-size: .78rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        /* ── INSIGHT HERO (Fase 1) ─────────────────────────── */
+        .insight-hero {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 1.5rem;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(0, 59, 74, 0.06) 0%, rgba(16, 185, 129, 0.04) 100%);
+            border: 1px solid rgba(0, 165, 181, 0.15);
+            border-radius: 16px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.75rem;
+        }
+
+        [data-theme="dark"] .insight-hero {
+            background: linear-gradient(135deg, rgba(0, 165, 181, 0.08) 0%, rgba(52, 211, 153, 0.05) 100%);
+            border-color: rgba(0, 165, 181, 0.2);
+        }
+
+        .insight-score-block {
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .insight-score-num {
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 3.5rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1;
+        }
+
+        .insight-score-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .insight-grade-pill {
+            display: inline-block;
+            padding: 0.2rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-top: 0.4rem;
+            color: white;
+        }
+
+        .insight-verdict {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .insight-verdict.good {
+            color: var(--success);
+        }
+
+        .insight-verdict.warn {
+            color: var(--warning);
+        }
+
+        .insight-verdict.bad {
+            color: var(--danger);
+        }
+
+        .insight-top-issues {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .insight-issue-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .insight-issue-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--danger);
+            flex-shrink: 0;
+            margin-top: 0.4rem;
+        }
+
+        .insight-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem 1.5rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            min-width: 160px;
+        }
+
+        .insight-meta-item strong {
+            display: block;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.1rem;
+            color: var(--accent);
+            line-height: 1.2;
+        }
+
+        @media (max-width: 900px) {
+            .insight-hero {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── SECTION HEADER ROW (Fase 2 layout) ─────────────── */
+        .section-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .section-header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .section-viol-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.2rem 0.65rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: color-mix(in srgb, var(--danger) 15%, transparent);
+            color: var(--danger);
+            border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+        }
+
+        .section-viol-badge.ok {
+            background: color-mix(in srgb, var(--success) 15%, transparent);
+            color: var(--success);
+            border-color: color-mix(in srgb, var(--success) 30%, transparent);
+        }
+
+        /* ── FILTER COUNT ────────────────────────────────────── */
+        .filter-count {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* ── HIDDEN ROW (filter) ─────────────────────────────── */
+        .hidden-row {
+            display: none !important;
+        }
+
+        /* ── COLLAPSIBLE SECTIONS (Fase 2) ─────────────────── */
+        .section-collapse-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .section-collapse-btn:hover {
+            background: color-mix(in srgb, var(--accent) 10%, transparent);
+            color: var(--accent);
+        }
+
+        .section-collapse-btn .collapse-icon {
+            transition: transform 0.3s ease;
+            display: inline-block;
+        }
+
+        .section.is-collapsed .collapse-icon {
+            transform: rotate(-90deg);
+        }
+
+        .section-body {
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+            max-height: 9999px;
+            opacity: 1;
+        }
+
+        .section.is-collapsed .section-body {
+            max-height: 0;
+            opacity: 0;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .section-body {
+                transition: none;
+            }
+        }
+
+        .section-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .section-viol-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.15rem 0.55rem;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, 0.12);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .section-viol-badge.ok {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--success);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        /* ── FILTER BAR (Fase 3) ────────────────────────────── */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        [data-theme="dark"] .filter-bar {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        .filter-search {
+            flex: 1;
+            min-width: 180px;
+            padding: 0.4rem 0.85rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filter-search:focus {
+            border-color: var(--accent);
+        }
+
+        .filter-sev-btn {
+            padding: 0.3rem 0.75rem;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-sev-btn.active-blocker {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .filter-sev-btn.active-high {
+            background: rgba(249, 115, 22, 0.15);
+            color: #f97316;
+            border-color: rgba(249, 115, 22, 0.3);
+        }
+
+        .filter-sev-btn.active-medium {
+            background: rgba(234, 179, 8, 0.15);
+            color: #eab308;
+            border-color: rgba(234, 179, 8, 0.3);
+        }
+
+        .filter-sev-btn.active-low {
+            background: rgba(59, 130, 246, 0.12);
+            color: #3b82f6;
+            border-color: rgba(59, 130, 246, 0.2);
+        }
+
+        .filter-count {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-left: auto;
+            white-space: nowrap;
+        }
+
+        .load-more-btn {
+            display: block;
+            width: 100%;
+            padding: 0.65rem;
+            margin-top: 0.75rem;
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .load-more-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: color-mix(in srgb, var(--accent) 5%, transparent);
+        }
+
+        tr.hidden-row {
+            display: none;
+        }
+
+        /* ── DIFF VIEWER (Fase 4) ───────────────────────────── */
+        .diff-viewer {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+
+        @media (max-width: 700px) {
+            .diff-viewer {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .diff-pane {
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .diff-pane-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .diff-pane.before .diff-pane-header {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border-bottom: 1px solid rgba(239, 68, 68, 0.15);
+        }
+
+        .diff-pane.after .diff-pane-header {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border-bottom: 1px solid rgba(16, 185, 129, 0.15);
+        }
+
+        .diff-code {
+            padding: 0.75rem 1rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.82rem;
+            line-height: 1.6;
+            background: var(--bg);
+            color: var(--text-main);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        [data-theme="dark"] .diff-code {
+            background: rgba(15, 23, 42, 0.7);
+        }
+
+        .copy-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: inherit;
+            opacity: 0.6;
+            font-size: 0.7rem;
+            padding: 0;
+            transition: opacity 0.2s;
+        }
+
+        .copy-btn:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body data-theme="dark">
+    <nav class="sidebar">
+        <div>
+            <div class="brand"><i class="fas fa-shield-alt"></i> PBI Score Audit</div>
+            <button class="theme-toggle">
+                <i class="fas fa-sun theme-icon"></i> <span class="theme-label">Light Mode</span>
+            </button>
+            <button class="theme-toggle" id="downloadHtmlBtn" onclick="downloadReport()">
+                <i class="fas fa-download theme-icon"></i> <span class="theme-label">Download Report</span>
+            </button>
+            <div class="sidebar-section-label">Navigation</div>
+            <ul class="nav-links">
+                <li><a href="#summary" class="nav-item active"><i class="fas fa-chart-pie"></i> Executive Summary</a>
+                </li>
+                {% if enabled_categories.get('nomenclature', true) %}
+                <li><a href="#nomenclature" class="nav-item"><i class="fas fa-font"></i> Nomenclature</a></li>
+                {% endif %}
+                {% if enabled_categories.get('relationships', true) %}
+                <li><a href="#relationships" class="nav-item"><i class="fas fa-project-diagram"></i> Relationships</a>
+                </li>
+                {% endif %}
+                {% if enabled_categories.get('dax', true) %}
+                <li><a href="#measures" class="nav-item"><i class="fas fa-calculator"></i> Measures (DAX)</a></li>
+                {% endif %}
+                <div class="sidebar-divider"></div>
+                {% if enabled_categories.get('governance', true) %}
+                <li><a href="#governance" class="nav-item"><i class="fas fa-lock"></i> Governance</a></li>
+                {% endif %}
+                <div class="sidebar-divider"></div>
+                <li><a href="#recommendations" class="nav-item"><i class="fas fa-clipboard-check"></i> Fix Plan</a></li>
+            </ul>
+        </div>
+        <div class="score-box">
+            <span class="overall-score" style="color: {{ score_color }};">{{ score.overall }}%</span>
+            <div style="font-size: 0.8rem; opacity: 0.65; margin-top: 0.2rem;">Overall Compliance</div>
+            <div class="grade-badge" style="background: {{ grade_color }};">Grade {{ score.grade }}</div>
+            {% if score.overall < 60 %} <div style="margin-top: 0.5rem; font-size: 0.75rem; color: #f87171;">
+                <i class="fas fa-exclamation-triangle"></i> Urgent Fix Required
+        </div>
+        {% endif %}
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <header class="header">
+            <h1>Audit Report: {{ report_name }}</h1>
+            <div class="meta-tags">
+                <span><i class="far fa-calendar"></i> {{ timestamp }}</span>
+                <span><i class="fas fa-cog"></i> Engine v{{ engine_version }}</span>
+            </div>
+        </header>
+
+        <!-- EXECUTIVE SUMMARY -->
+        <section id="summary" class="section">
+            <!-- ── INSIGHT HERO (Fase 1) ── -->
+            <div class="insight-hero">
+                <div class="insight-score-block">
+                    <div class="insight-score-num" style="color: {{ score_color }};">{{ score.overall }}%</div>
+                    <div class="insight-score-label">Overall Compliance</div>
+                    <div class="insight-grade-pill" style="background: {{ grade_color }};">Grade {{ score.grade }}</div>
+                </div>
+                <div>
+                    {% if score.overall >= 75 %}
+                    <div class="insight-verdict good"><i class="fas fa-check-circle"></i> Model in good shape —
+                        preventive maintenance recommended</div>
+                    {% elif score.overall >= 40 %}
+                    <div class="insight-verdict warn"><i class="fas fa-exclamation-circle"></i> Attention — issues
+                        identified that impact quality</div>
+                    {% else %}
+                    <div class="insight-verdict bad"><i class="fas fa-times-circle"></i> Urgent fix required —
+                        critical violations compromise the model</div>
+                    {% endif %}
+                    <div class="insight-top-issues">
+                        {% for issue in critical_issues[:3] %}
+                        <div class="insight-issue-item">
+                            <span class="insight-issue-dot"></span>
+                            <span><strong>{{ issue.count }}</strong> {{ issue.text }}</span>
+                        </div>
+                        {% endfor %}
+                        {% if critical_issues | length > 3 %}
+                        <div style="font-size:0.8rem; color: var(--text-muted); margin-top:0.25rem;">
+                            + {{ critical_issues | length - 3 }} more issues — <a href="#recommendations"
+                                class="text-muted">see fix plan</a>
+                        </div>
+                        {% endif %}
+                        {% if not critical_issues %}
+                        <div class="insight-issue-item" style="color: var(--success);">
+                            <i class="fas fa-check-circle"></i> No critical issues detected
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="insight-meta-grid">
+                    <div class="insight-meta-item">
+                        <strong>{{ summary.total_tables }}</strong>
+                        Tables
+                    </div>
+                    <div class="insight-meta-item">
+                        <strong>{{ summary.total_columns }}</strong>
+                        Columns
+                    </div>
+                    <div class="insight-meta-item">
+                        <strong>{{ summary.total_measures }}</strong>
+                        Measures
+                    </div>
+                    <div class="insight-meta-item">
+                        <strong>{{ violation_counts.total }}</strong>
+                        Violations
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-chart-line"></i> Executive Summary</h2>
+                {% if score.overall < 60 %}<div class="badge badge-error">Urgent Fix Required
+            </div>
+            {% elif score.overall < 75 %}<div class="badge badge-warning">Attention</div>
+                {% else %}<div class="badge badge-success">Approved</div>{% endif %}
+                </div>
+
+                <div class="audit-metadata">
+                    <span><i class="fas fa-clock"></i> Generated: {{ timestamp }}</span>
+                    <span><i class="fas fa-code-branch"></i> Engine: v{{ engine_version }}</span>
+                    <span><i class="fas fa-file-alt"></i> Model: {{ report_name }}</span>
+                </div>
+
+                <div class="kpi-row">
+                    <div class="kpi-item"><span class="kpi-number">{{ summary.total_tables }}</span><span
+                            class="kpi-label">Tables</span></div>
+                    <div class="kpi-item"><span class="kpi-number">{{ summary.total_columns }}</span><span
+                            class="kpi-label">Columns</span></div>
+                    <div class="kpi-item"><span class="kpi-number">{{ summary.total_measures }}</span><span
+                            class="kpi-label">Measures</span></div>
+                    <div class="kpi-item"><span class="kpi-number">{{ summary.total_relationships }}</span><span
+                            class="kpi-label">Relationships</span></div>
+                </div>
+
+                {# ── SVG Score Gauges ── #}
+                {% set circumference = 339.3 %}
+                <div class="score-gauges-grid">
+                    {% for cat in [
+                    ('naming', 'Nomenclature', score.naming),
+                    ('relationships', 'Relationships', score.relationships),
+                    ('dax', 'DAX', score.dax),
+                    ('governance', 'Governance', score.governance)
+                    ] %}
+                    {% set cat_key_map = {'naming': 'nomenclature', 'relationships': 'relationships', 'dax':
+                    'dax', 'governance': 'governance'} %}
+                    {% if enabled_categories.get(cat_key_map.get(cat[0], cat[0]), true) %}
+                    {% set cat_name = cat[0] %}
+                    {% set cat_label = cat[1] %}
+                    {% set cat_score = cat[2] %}
+                    {% set gauge_color = 'var(--success)' if cat_score >= 75 else ('var(--warning)' if cat_score >= 40
+                    else 'var(--danger)') %}
+                    <div class="score-gauge">
+                        <svg viewBox="0 0 120 120">
+                            <defs>
+                                <filter id="glow-{{ cat_name }}" x="-40%" y="-40%" width="180%" height="180%">
+                                    <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+                                    <feMerge>
+                                        <feMergeNode in="blur" />
+                                        <feMergeNode in="SourceGraphic" />
+                                    </feMerge>
+                                </filter>
+                            </defs>
+                            <circle cx="60" cy="60" r="51" class="gauge-disc" />
+                            <circle cx="60" cy="60" r="54" class="gauge-bg" />
+                            <circle cx="60" cy="60" r="54" class="gauge-fill" filter="url(#glow-{{ cat_name }})"
+                                style="stroke: {{ gauge_color }}; --gauge-color: {{ gauge_color }}; stroke-dasharray: {{ circumference }}; stroke-dashoffset: {{ circumference - (circumference * cat_score / 100) }};" />
+                        </svg>
+                        <div class="gauge-center">
+                            <span class="gauge-value" style="color: {{ gauge_color }};"
+                                data-count-to="{{ cat_score }}">{{ cat_score }}</span>
+                            <span class="gauge-unit">%</span>
+                        </div>
+                        <span class="gauge-name">{{ cat_label }}</span>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    <div class="total-problems-card">
+                        <span class="total-problems-value" data-count-to="{{ violation_counts.total }}">{{
+                            violation_counts.total }}</span>
+                        <span class="total-problems-label">Issues</span>
+                    </div>
+                </div>
+
+                {# ── Sub-Score Breakdown Bars ── #}
+                <div class="subscore-grid"
+                    style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1.5rem;">
+                    <div class="subscore-card"
+                        style="background:var(--bg); padding:1rem 1.25rem; border-radius:10px; border:1px solid var(--border);">
+                        <div
+                            style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:.6rem;">
+                            <i class="fas fa-code"></i> DAX Breakdown
+                        </div>
+                        <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.4rem;">
+                            <span style="font-size:.75rem; width:70px; color:var(--text-muted);">Quality</span>
+                            <div
+                                style="flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden;">
+                                <div
+                                    style="height:100%; width:{{ score.dax_quality }}%; background:var(--success); border-radius:4px; transition:width .8s;">
+                                </div>
+                            </div>
+                            <span
+                                style="font-size:.8rem; font-weight:700; width:40px; text-align:right; font-feature-settings:'tnum' 1;">{{
+                                score.dax_quality }}%</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:.5rem;">
+                            <span style="font-size:.75rem; width:70px; color:var(--text-muted);">⚡ Perf</span>
+                            <div
+                                style="flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden;">
+                                <div
+                                    style="height:100%; width:{{ score.dax_performance }}%; background:var(--warning); border-radius:4px; transition:width .8s;">
+                                </div>
+                            </div>
+                            <span
+                                style="font-size:.8rem; font-weight:700; width:40px; text-align:right; font-feature-settings:'tnum' 1;">{{
+                                score.dax_performance }}%</span>
+                        </div>
+                    </div>
+                    <div class="subscore-card"
+                        style="background:var(--bg); padding:1rem 1.25rem; border-radius:10px; border:1px solid var(--border);">
+                        <div
+                            style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:.6rem;">
+                            <i class="fas fa-project-diagram"></i> Relationships Breakdown
+                        </div>
+                        <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.4rem;">
+                            <span style="font-size:.75rem; width:70px; color:var(--text-muted);">Structure</span>
+                            <div
+                                style="flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden;">
+                                <div
+                                    style="height:100%; width:{{ score.rel_structure }}%; background:var(--success); border-radius:4px; transition:width .8s;">
+                                </div>
+                            </div>
+                            <span
+                                style="font-size:.8rem; font-weight:700; width:40px; text-align:right; font-feature-settings:'tnum' 1;">{{
+                                score.rel_structure }}%</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:.5rem;">
+                            <span style="font-size:.75rem; width:70px; color:var(--text-muted);">⚡ Perf</span>
+                            <div
+                                style="flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden;">
+                                <div
+                                    style="height:100%; width:{{ score.rel_performance }}%; background:var(--warning); border-radius:4px; transition:width .8s;">
+                                </div>
+                            </div>
+                            <span
+                                style="font-size:.8rem; font-weight:700; width:40px; text-align:right; font-feature-settings:'tnum' 1;">{{
+                                score.rel_performance }}%</span>
+                        </div>
+                    </div>
+                </div>
+
+                {# ── Critical Issues Alert Cards ── #}
+                {% if critical_issues %}
+                <div class="critical-alerts-grid">
+                    {% for issue in critical_issues %}
+                    <div class="alert-card">
+                        <div class="alert-num"></div>
+                        <div class="alert-body">
+                            <span><strong>{{ issue.count }}</strong> {{ issue.text }}</span>
+                            <div class="alert-severity">Blocker</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {# ── Severity Pill Bar ── #}
+                <div class="severity-pill-bar">
+                    <span class="severity-pill-bar-label">Severity</span>
+                    {% if severity_counts.blocker > 0 %}
+                    <span class="severity-pill blocker"><span class="pill-dot"></span> {{ severity_counts.blocker }}
+                        Blocker</span>
+                    {% endif %}
+                    {% if severity_counts.high > 0 %}
+                    <span class="severity-pill high"><span class="pill-dot"></span> {{ severity_counts.high }}
+                        High</span>
+                    {% endif %}
+                    {% if severity_counts.medium > 0 %}
+                    <span class="severity-pill medium"><span class="pill-dot"></span> {{ severity_counts.medium }}
+                        Medium</span>
+                    {% endif %}
+                    {% if severity_counts.low > 0 %}
+                    <span class="severity-pill low"><span class="pill-dot"></span> {{ severity_counts.low }} Low</span>
+                    {% endif %}
+                    {% if severity_counts.blocker == 0 and severity_counts.high == 0 and severity_counts.medium == 0 and
+                    severity_counts.low == 0 %}
+                    <span style="color: var(--success); font-size: 0.82rem; font-weight: 600;"><i
+                            class="fas fa-check-circle"></i> Zero violations detected</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+        </section>
+
+        <!-- NOMENCLATURE -->
+        {% if enabled_categories.get('nomenclature', true) %}
+        <section id="nomenclature" class="section">
+            <div class="section-header-row">
+                <div class="section-header-left">
+                    <h2 class="section-title"><i class="fas fa-exclamation-triangle"></i> 1. Nomenclature</h2>
+                    <div
+                        class="badge {% if score.naming >= 75 %}badge-success{% elif score.naming >= 40 %}badge-warning{% else %}badge-error{% endif %}">
+                        {{ score.naming }}% Columns Valid</div>
+                    {% if violation_counts.naming > 0 %}
+                    <span class="section-viol-badge">{{ violation_counts.naming }} violations</span>
+                    {% else %}
+                    <span class="section-viol-badge ok">✓ Clean</span>
+                    {% endif %}
+                </div>
+                <button class="section-collapse-btn" data-target="nomenclature" title="Collapse section">
+                    <i class="fas fa-chevron-down collapse-icon"></i>
+                </button>
+            </div>
+            <div class="section-body">
+
+                {% if naming_by_table %}
+                <!-- Filter Bar -->
+                <div class="filter-bar" id="namingFilterBar">
+                    <input type="text" class="filter-search" id="namingSearch"
+                        placeholder="🔍 Filter by table or column..." oninput="filterNaming()">
+                    <span class="filter-count" id="namingCount">{{ naming_by_table | length }} tables</span>
+                </div>
+                <h3 style="margin-bottom: 1rem; color: var(--danger);"><i class="fas fa-times-circle"></i> Violations by
+                    Table ({{ violation_counts.naming }} columns)</h3>
+                <table class="violation-table">
+                    <thead>
+                        <tr>
+                            <th>Table</th>
+                            <th>Type</th>
+                            <th>Columns Without Prefix</th>
+                            <th>Examples</th>
+                        </tr>
+                    </thead>
+                    <tbody id="namingTbody">
+                        {% for row in naming_by_table %}
+                        <tr class="naming-row" data-naming-idx="{{ loop.index0 }}"
+                            data-table-name="{{ row.table | lower }}">
+                            <td><code>{{ row.table }}</code></td>
+                            <td><span class="badge {{ row.type_class }}">{{ row.type }}</span></td>
+                            <td>{{ row.count }}</td>
+                            <td>{{ row.examples }}</td>
+                        </tr>
+                        <tr class="naming-detail-row" data-naming-idx="{{ loop.index0 }}">
+                            <td colspan="4" style="padding: 0;">
+                                <details>
+                                    <summary><i class="fas fa-list"></i> Expand {{ row.count }} columns of <strong>{{
+                                            row.table }}</strong></summary>
+                                    <table class="expand-table">
+                                        {% for d in row.details %}
+                                        <tr>
+                                            <td class="col-current">{{ d.current }}</td>
+                                            <td class="col-arrow">→</td>
+                                            {% if d.confidence == "LOW" and d.alternatives %}
+                                            <td class="col-suggested" style="color: var(--text-muted); font-weight: 400;">
+                                                {{ d.alternatives | join(" · ") }}
+                                            </td>
+                                            <td class="col-prefix"><span class="badge badge-warning" title="Low confidence — multiple prefixes possible">?</span>
+                                            </td>
+                                            {% else %}
+                                            <td class="col-suggested">{{ d.suggested }}</td>
+                                            <td class="col-prefix"><span class="badge badge-info">{{ d.prefix }}</span>
+                                            </td>
+                                            {% endif %}
+                                        </tr>
+                                        {% endfor %}
+                                    </table>
+                                </details>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {% else %}
+                <div class="issue-card success">
+                    <h4><i class="fas fa-check-circle"></i> All columns are correctly named</h4>
+                </div>
+                {% endif %}
+            </div><!-- /section-body -->
+        </section>
+        {% endif %}
+
+        <!-- RELATIONSHIPS -->
+        {% if enabled_categories.get('relationships', true) %}
+        <section id="relationships" class="section">
+            <div class="section-header-row">
+                <div class="section-header-left">
+                    <h2 class="section-title"><i class="fas fa-project-diagram"></i> 2. Relationships</h2>
+                    <div
+                        class="badge {% if score.relationships >= 75 %}badge-success{% elif score.relationships >= 40 %}badge-warning{% else %}badge-error{% endif %}">
+                        {{ score.relationships }}% Compliance</div>
+                    <span style="font-size:.72rem; color:var(--text-muted); margin-left:.5rem;">
+                        Structure {{ score.rel_structure }}% · ⚡ Perf {{ score.rel_performance }}%
+                    </span>
+                    {% if violation_counts.relationships > 0 %}
+                    <span class="section-viol-badge">{{ violation_counts.relationships }} violations</span>
+                    {% else %}
+                    <span class="section-viol-badge ok">✓ Clean</span>
+                    {% endif %}
+                </div>
+                <button class="section-collapse-btn" data-target="relationships" title="Collapse section">
+                    <i class="fas fa-chevron-down collapse-icon"></i>
+                </button>
+            </div>
+            <div class="section-body">
+
+                {% if er_diagram_data.tables %}
+                <div class="er-diagram-wrapper">
+                    <div class="er-toolbar">
+                        <div class="er-toolbar-title">
+                            <i class="fas fa-sitemap"></i> Entity Relationship Diagram
+                        </div>
+                        <div class="er-toolbar-actions">
+                            <button class="er-action-btn er-filter-btn" id="erFilterProblems"
+                                title="Show only problematic relationships">
+                                <i class="fas fa-exclamation-triangle"></i> Problems only
+                            </button>
+                            <button class="er-action-btn" id="erFitViolations" title="Zoom to violations">
+                                <i class="fas fa-crosshairs"></i> Fit violations
+                            </button>
+                            <div class="er-toolbar-divider"></div>
+                            <button class="er-action-btn" data-er-zoom="out" title="Zoom Out">
+                                <i class="fas fa-search-minus"></i>
+                            </button>
+                            <button class="er-action-btn" data-er-zoom="fit" title="Fit All">
+                                <i class="fas fa-compress-arrows-alt"></i>
+                            </button>
+                            <button class="er-action-btn" data-er-zoom="in" title="Zoom In">
+                                <i class="fas fa-search-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="er-viewport" id="erViewport">
+                        <div class="er-canvas" id="erCanvas">
+                            <svg class="er-svg-layer" id="erSvg"></svg>
+                            {% for table in er_diagram_data.tables %}
+                            <div class="er-card" data-table="{{ table.name }}" data-type="{{ table.type }}">
+                                <div class="er-card-header {{ table.type }}">
+                                    <i
+                                        class="fas fa-{% if table.type == 'fact' %}chart-bar{% elif table.type == 'dim' %}cube{% else %}folder{% endif %}"></i>
+                                    {{ table.name }}
+                                </div>
+                                <ul class="er-card-columns">
+                                    {% for col in table.pk_columns[:3] %}
+                                    <li class="pk">🔑 {{ col }}</li>
+                                    {% endfor %}
+                                    {% for col in table.fk_columns[:2] if col not in table.pk_columns %}
+                                    <li class="fk">🔗 {{ col }}</li>
+                                    {% endfor %}
+                                </ul>
+                                {% set key_count = table.pk_columns | length + table.fk_columns | length %}
+                                {% if table.total_columns > key_count %}
+                                <div class="er-card-more">+{{ table.total_columns - key_count }} columns</div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="er-minimap" id="erMinimap">
+                            <canvas id="erMinimapCanvas"></canvas>
+                        </div>
+                    </div>
+                    <div class="er-legend">
+                        <span class="legend-item">
+                            <span class="legend-swatch" style="background:#dbeafe;border:2px solid #3b82f6;"></span>
+                            Dimension
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-swatch" style="background:#dcfce7;border:2px solid #22c55e;"></span>
+                            Fact
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-swatch" style="background:#fef3c7;border:2px solid #f59e0b;"></span>
+                            Other
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-line" style="background:#22c55e;"></span>
+                            1:N OK
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-line dashed" style="border-color:#ef4444;"></span>
+                            Problematic
+                        </span>
+                    </div>
+                </div>
+
+                {# ER DATA for JS layout engine #}
+                <script id="erRelationshipsData" type="application/json">
+            {{ er_diagram_data | tojson }}
+            </script>
+                {% endif %}
+
+                {% if mermaid_chart %}
+                <div class="mermaid-wrapper print-only" style="display:none;">
+                    <div class="mermaid-toolbar">
+                        <div class="mermaid-toolbar-title">
+                            <i class="fas fa-sitemap"></i> Diagrama do Modelo
+                        </div>
+                        <div class="mermaid-toolbar-actions">
+                            <button class="mermaid-action-btn" data-zoom="out" title="Reduzir">
+                                <i class="fas fa-search-minus"></i>
+                            </button>
+                            <button class="mermaid-action-btn" data-zoom="reset" title="Resetar">
+                                <i class="fas fa-compress-arrows-alt"></i>
+                            </button>
+                            <button class="mermaid-action-btn" data-zoom="in" title="Ampliar">
+                                <i class="fas fa-search-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mermaid-canvas">
+                        <pre class="mermaid">{{ mermaid_chart }}</pre>
+                    </div>
+                    <div class="mermaid-legend">
+                        <span class="legend-item">
+                            <span class="legend-swatch" style="background: #dbeafe; border: 2px solid #3b82f6;"></span>
+                            Dimension
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-swatch" style="background: #dcfce7; border: 2px solid #22c55e;"></span>
+                            Fact
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-swatch" style="background: #fef3c7; border: 2px solid #F39200;"></span>
+                            Auxiliar
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-line" style="background: #22c55e;"></span>
+                            1:N OK
+                        </span>
+                        <span class="legend-item">
+                            <span class="legend-line dashed" style="border-color: #ED1C24;"></span>
+                            Problematic
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if relationship_violations %}
+                <h3 class="text-danger mb-2"><i class="fas fa-exclamation-circle"></i> Critical Issues ({{
+                    violation_counts.relationships }} total)</h3>
+                {% set mm_violations = relationship_violations | selectattr('rule_id', 'equalto', 'W-003') | list %}
+                {% set bidir_violations = relationship_violations | selectattr('rule_id', 'equalto', 'W-004') | list %}
+                {% set fact_violations = relationship_violations | selectattr('rule_id', 'equalto', 'W-005') | list %}
+
+                {% if mm_violations %}
+                <div class="issue-card error">
+                    <h4>{{ mm_violations | length }} Many-to-Many Relationships (W-003)</h4>
+                    <p><strong>Impact:</strong> Value duplication in aggregations, incorrect results in measures.</p>
+                    <ul style="margin-top: 0.5rem; margin-left: 1.5rem;">
+                        {% for v in mm_violations %}
+                        <li>{{ v.from_table }} ↔ {{ v.to_table }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if bidir_violations %}
+                <div class="issue-card error">
+                    <h4>{{ bidir_violations | length }} Bidirectional Relationships (W-004)</h4>
+                    <p><strong>Impact:</strong> Unpredictable filter propagation, degraded performance.</p>
+                    <ul style="margin-top: 0.5rem; margin-left: 1.5rem;">
+                        {% for v in bidir_violations %}
+                        <li>{{ v.from_table }} → {{ v.to_table }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if fact_violations %}
+                <div class="issue-card error">
+                    <h4>{{ fact_violations | length }} Fact-to-Fact Relationships (W-005)</h4>
+                    <p><strong>Impact:</strong> Context ambiguity and risk of double-counting in measures.</p>
+                    <ul style="margin-top: 0.5rem; margin-left: 1.5rem;">
+                        {% for v in fact_violations %}
+                        <li>{{ v.from_table }} ↔ {{ v.to_table }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% else %}
+                <div class="issue-card success">
+                    <h4><i class="fas fa-check-circle"></i> All relationships are correct</h4>
+                </div>
+                {% endif %}
+            </div><!-- /section-body -->
+        </section>
+        {% endif %}
+
+        <!-- DAX MEASURES -->
+        {% if enabled_categories.get('dax', true) %}
+        <section id="measures" class="section">
+            <div class="section-header-row">
+                <div class="section-header-left">
+                    <h2 class="section-title"><i class="fas fa-code"></i> 3. Measures (DAX)</h2>
+                    <div
+                        class="badge {% if score.dax >= 75 %}badge-success{% elif score.dax >= 40 %}badge-warning{% else %}badge-error{% endif %}">
+                        {{ score.dax }}% Score de Qualidade</div>
+                    <span style="font-size:.72rem; color:var(--text-muted); margin-left:.5rem;">
+                        Quality {{ score.dax_quality }}% · ⚡ Perf {{ score.dax_performance }}%
+                    </span>
+                    {% if violation_counts.dax > 0 %}
+                    <span class="section-viol-badge">{{ violation_counts.dax }} violations</span>
+                    {% else %}
+                    <span class="section-viol-badge ok">✓ Clean</span>
+                    {% endif %}
+                </div>
+                <button class="section-collapse-btn" data-target="measures" title="Collapse section">
+                    <i class="fas fa-chevron-down collapse-icon"></i>
+                </button>
+            </div>
+            <div class="section-body">
+
+                <div class="badge badge-info mb-2">
+                    <i class="fas fa-info-circle"></i> Note: This section provides advisory analysis.
+                </div>
+
+                <div style="background: var(--bg); padding: 1rem; border-radius: 8px; margin: 1.5rem 0;">
+                    <p><strong>Total Measures:</strong> {{ dax_stats.total_measures }}</p>
+                    <p><strong>With VAR:</strong> {{ dax_stats.with_var }} ({{ dax_stats.var_pct | int }}%)</p>
+                    <p><strong>With DIVIDE():</strong> {{ dax_stats.with_divide }} ({{ dax_stats.divide_pct | int }}%)
+                    </p>
+                    <p><strong>Without documentation:</strong> {{ dax_stats.without_description }} ({{
+                        dax_stats.undocumented_pct
+                        | int }}%)</p>
+                </div>
+
+                {% if dax_stats.var_pct >= 40 %}
+                <h3 class="text-success mb-2"><i class="fas fa-check-circle"></i> Best Practices Identified</h3>
+                <div class="issue-card success">
+                    <h4>{{ dax_stats.var_pct | int }}% of measures use VAR</h4>
+                    <p>Use of variables improves readability and avoids recalculation.</p>
+                </div>
+                {% endif %}
+
+                {% if dax_violations %}
+                <h3 class="text-warning mt-4 mb-2"><i class="fas fa-wrench"></i> Areas for Improvement</h3>
+
+                {% set hardcoded = dax_violations | selectattr('rule_id', 'equalto', 'D-005') | list %}
+                {% set obsolete = dax_violations | selectattr('rule_id', 'equalto', 'D-020') | list %}
+                {% set bare_div = dax_violations | selectattr('rule_id', 'equalto', 'D-016') | list %}
+                {% set no_desc = dax_violations | selectattr('rule_id', 'equalto', 'D-022') | list %}
+                {% set filter_full = dax_violations | selectattr('rule_id', 'equalto', 'D-030') | list %}
+                {% set nested_iter = dax_violations | selectattr('rule_id', 'equalto', 'D-032') | list %}
+                {% set complex_m = dax_violations | selectattr('rule_id', 'equalto', 'D-033') | list %}
+
+                {% if filter_full %}
+                <div class="issue-card error">
+                    <h4>D-030: {{ filter_full | length }} FILTER() over entire table</h4>
+                    <p>Uso de <code>FILTER(Table, ...)</code> instead of direct predicate — causes full table scan.
+                    </p>
+                    <p style="margin-top: 0.5rem;"><strong>Examples:</strong> {{ filter_full[:3] |
+                        map(attribute='measure')
+                        |
+                        join(', ') }}</p>
+                </div>
+                {% endif %}
+
+                {% if nested_iter %}
+                <div class="issue-card error">
+                    <h4>D-032: {{ nested_iter | length }} iteradores aninhados</h4>
+                    <p>Iteradores (SUMX, AVERAGEX, etc.) dentro de outros iteradores — risco de complexidade O(n²).</p>
+                    <p style="margin-top: 0.5rem;"><strong>Examples:</strong> {{ nested_iter[:3] |
+                        map(attribute='measure')
+                        |
+                        join(', ') }}</p>
+                </div>
+                {% endif %}
+
+                {% if complex_m %}
+                <div class="issue-card error">
+                    <h4>D-033: {{ complex_m | length }} excessively complex measures</h4>
+                    <p>Measures with complexity score ≥ 30 (lines × functions × nesting).</p>
+                    <p style="margin-top: 0.5rem;"><strong>Examples:</strong> {{ complex_m[:3] |
+                        map(attribute='measure') |
+                        join(', ') }}</p>
+                </div>
+                {% endif %}
+
+                {% if hardcoded %}
+                <div class="issue-card error">
+                    <h4>D-005: {{ hardcoded | length }} hardcoded values</h4>
+                    <p>Measures with fixed years and rates.</p>
+                    <p style="margin-top: 0.5rem;"><strong>Examples:</strong> {{ hardcoded[:3] |
+                        map(attribute='measure') |
+                        join(', ') }}</p>
+                </div>
+                {% endif %}
+
+                {% if obsolete %}
+                <div class="issue-card error">
+                    <h4>D-020: {{ obsolete | length }} obsolete measures</h4>
+                    <p>Measures marked as "Delete" still present in the model.</p>
+                    <p style="margin-top: 0.5rem;"><strong>Examples:</strong> {{ obsolete[:3] | map(attribute='measure')
+                        |
+                        join(', ') }}</p>
+                </div>
+                {% endif %}
+
+                {% if bare_div %}
+                <div class="issue-card">
+                    <h4>D-016: {{ bare_div | length }} divisions without DIVIDE()</h4>
+                    <p>Use of operator <code>/</code> without protection against division by zero.</p>
+                </div>
+                {% endif %}
+                {% endif %}
+
+                {% if expandable_dax %}
+                <h3 class="text-warning mt-4 mb-2"><i class="fas fa-search"></i> Drill-Through by Rule</h3>
+                {% for rule_id, group in expandable_dax.items() %}
+                <details>
+                    <summary>
+                        <span
+                            class="badge {% if group.severity == 'CRITICAL' %}badge-error{% elif group.severity == 'HIGH' %}badge-error{% elif group.severity == 'MEDIUM' %}badge-warning{% else %}badge-info{% endif %}">{{
+                            rule_id }}</span>
+                        <strong>{{ group.label }}</strong>
+                        <span
+                            class="badge {% if group.severity == 'CRITICAL' %}badge-error{% elif group.severity == 'HIGH' %}badge-error{% elif group.severity == 'MEDIUM' %}badge-warning{% else %}badge-info{% endif %}"
+                            style="margin-left: auto;">{{ group.count }} measure{{ 's' if group.count > 1 else ''
+                            }}</span>
+
+                    </summary>
+                    <ul class="expand-list">
+                        {% for item in group.violations %}
+                        <li>
+                            <span class="measure-name">{{ item.measure }}</span>
+                            <span class="measure-detail">({{ item.table }}) — {{ item.detail }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </details>
+                {% endfor %}
+                {% endif %}
+
+                {% if dax_complexity %}
+                <h3 class="text-warning mt-4 mb-2"><i class="fas fa-chart-bar"></i> Top {{ dax_complexity | length }}
+                    Most Complex Measures</h3>
+                <div
+                    style="background: var(--bg); padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.85rem;">
+                    <strong>Formula:</strong> Score = (lines × 0.3) + (functions × 0.4) + (nesting levels × 0.3)
+                    &nbsp;|&nbsp;
+                    <em>Click on the measure to see the DAX code</em>
+                </div>
+                <table class="complexity-table">
+                    <thead>
+                        <tr>
+                            <th>Measure</th>
+                            <th>Lines</th>
+                            <th>Funcs</th>
+                            <th>Score</th>
+                            <th>Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in dax_complexity %}
+                        <tr onclick="var el=document.getElementById('daxExpr{{ loop.index }}');el.style.display=el.style.display==='table-row'?'none':'table-row'"
+                            style="cursor:pointer">
+                            <td><i class="fas fa-chevron-right"
+                                    style="font-size:0.7em;margin-right:0.4em;opacity:0.5"></i>{{ m.name }}</td>
+                            <td>{{ m.lines }}</td>
+                            <td>{{ m.functions }}</td>
+                            <td><span class="badge {{ m.badge_class }}">{{ m.score }}</span></td>
+                            <td>{{ m.category }}</td>
+                        </tr>
+                        <tr id="daxExpr{{ loop.index }}" style="display:none">
+                            <td colspan="5" style="padding:0">
+                                <pre class="dax-pre"
+                                    style="margin:0;border-radius:0 0 8px 8px"><div class="dax-pre-inner">{{ m.expression_html | safe }}</div></pre>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- GOVERNANCE -->
+        {% if enabled_categories.get('governance', true) %}
+        <section id="governance" class="section">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-lock"></i> 4. Governance</h2>
+                <div
+                    class="badge {% if score.governance >= 75 %}badge-success{% elif score.governance >= 40 %}badge-warning{% else %}badge-error{% endif %}">
+                    {{ score.governance }}% Coverage</div>
+            </div>
+
+            {% if has_rls %}
+            <div class="issue-card success">
+                <h4><i class="fas fa-check-circle"></i> RLS Implemented ({{ roles | length }} Roles)</h4>
+                <p>Row-Level Security configured with filters by business unit/department.</p>
+                {% if roles %}
+                <div style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                    {% for role in roles %}
+                    <span class="badge badge-success">{{ role }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="issue-card warning">
+                <h4><i class="fas fa-times-circle"></i> RLS Not Implemented</h4>
+                <p>Row-Level Security not configured. Consider adding if the model contains sensitive data.</p>
+            </div>
+            {% endif %}
+
+            <div
+                class="issue-card{% if dax_stats.undocumented_pct > 50 %} warning{% elif dax_stats.undocumented_pct <= 20 %} success{% endif %}">
+                <h4><i class="fas fa-file-alt"></i> Measure Documentation</h4>
+                <p>{{ (100 - dax_stats.undocumented_pct) | int }}% of measures have the
+                    <code>description</code> property set.
+                </p>
+            </div>
+
+            <div
+                class="issue-card{% if dax_stats.display_folder_pct > 50 %} warning{% elif dax_stats.display_folder_pct <= 20 %} success{% endif %}">
+                <h4><i class="fas fa-folder-open"></i> Display Folders</h4>
+                <p>{{ (100 - dax_stats.display_folder_pct) | int }}% of measures have a
+                    <code>displayFolder</code> assigned. Grouping measures into folders improves discoverability for
+                    report consumers.
+                </p>
+            </div>
+
+            <div
+                class="issue-card{% if dax_stats.format_string_pct > 50 %} warning{% elif dax_stats.format_string_pct <= 20 %} success{% endif %}">
+                <h4><i class="fas fa-hashtag"></i> Format Strings</h4>
+                <p>{{ (100 - dax_stats.format_string_pct) | int }}% of measures have a
+                    <code>formatString</code> defined. Proper formatting (%, currency, decimals) ensures consistent data
+                    presentation.
+                </p>
+            </div>
+
+            {% if dax_stats.calculated_columns > 0 %}
+            <div class="issue-card warning">
+                <h4><i class="fas fa-calculator"></i> {{ dax_stats.calculated_columns }} Calculated Column{{ 's' if
+                    dax_stats.calculated_columns > 1 else '' }}</h4>
+                <p>{{ dax_stats.calculated_column_pct | int }}% of columns are calculated. Calculated columns consume
+                    memory and increase refresh time — prefer measures where possible.</p>
+            </div>
+            {% else %}
+            <div class="issue-card success">
+                <h4><i class="fas fa-check-circle"></i> No Calculated Columns</h4>
+                <p>All columns are source-based. No unnecessary memory overhead from calculated columns.</p>
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- RECOMMENDATIONS -->
+        <section id="recommendations" class="section">
+            <div class="section-header">
+                <h2 class="section-title"><i class="fas fa-clipboard-check"></i> 6. Fix Plan</h2>
+            </div>
+
+            {% if recommendations.get('CRITICAL') %}
+            <h3 class="text-danger mb-2"><i class="fas fa-exclamation-circle"></i> Critical (BLOCKER) - Immediate Action
+            </h3>
+            {% for rec in recommendations.CRITICAL %}
+            <div class="correction-card" style="border-left-color: var(--danger);">
+                <div class="correction-header">
+                    <span class="badge badge-error">CRITICAL</span>
+                    <span class="correction-id">{{ rec.id }}</span>
+                </div>
+                <h4>{{ rec.title }}</h4>
+                <div class="correction-meta">
+                    <span>📁 {{ rec.file }}</span>
+                    {% if rec.get('effort') %}<span>⏱ Effort: {{ rec.effort }}</span>{% endif %}
+                    {% if rec.get('ref') %}<span>📖 Ref: {{ rec.ref }}</span>{% endif %}
+                </div>
+                <div class="correction-action"><strong>Action:</strong> {{ rec.action }}</div>
+                {% if rec.get('before') and rec.get('after') %}
+                <div class="correction-example">
+                    <span><strong>Before:</strong> <code>{{ rec.before }}</code></span>
+                    <span><strong>After:</strong> <code>{{ rec.after }}</code></span>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% if recommendations.get('HIGH') %}
+            <h3 class="text-warning mt-4 mb-2"><i class="fas fa-exclamation-triangle"></i> Important (MAJOR) - Next
+                Sprint</h3>
+            {% for rec in recommendations.HIGH %}
+            <div class="correction-card" style="border-left-color: var(--warning);">
+                <div class="correction-header">
+                    <span class="badge badge-warning">HIGH</span>
+                    <span class="correction-id">{{ rec.id }}</span>
+                </div>
+                <h4>{{ rec.title }}</h4>
+                <div class="correction-meta">
+                    <span>📁 {{ rec.file }}</span>
+                    {% if rec.get('effort') %}<span>⏱ Effort: {{ rec.effort }}</span>{% endif %}
+                    {% if rec.get('ref') %}<span>📖 Ref: {{ rec.ref }}</span>{% endif %}
+                </div>
+                <div class="correction-action"><strong>Action:</strong> {{ rec.action }}</div>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% if recommendations.get('MEDIUM') %}
+            <h3 class="text-warning mt-4 mb-2"><i class="fas fa-wrench"></i> Medium - Planned Improvement</h3>
+            {% for rec in recommendations.MEDIUM %}
+            <div class="correction-card" style="border-left-color: var(--warning);">
+                <div class="correction-header">
+                    <span class="badge badge-warning">MEDIUM</span>
+                    <span class="correction-id">{{ rec.id }}</span>
+                </div>
+                <h4>{{ rec.title }}</h4>
+                <div class="correction-meta">
+                    <span>📁 {{ rec.file }}</span>
+                    {% if rec.get('effort') %}<span>⏱ Effort: {{ rec.effort }}</span>{% endif %}
+                    {% if rec.get('ref') %}<span>📖 Ref: {{ rec.ref }}</span>{% endif %}
+                </div>
+                <div class="correction-action"><strong>Action:</strong> {{ rec.action }}</div>
+                {% if rec.get('before') and rec.get('after') %}
+                <div class="correction-example">
+                    <span><strong>Before:</strong> <code>{{ rec.before }}</code></span>
+                    <span><strong>After:</strong> <code>{{ rec.after }}</code></span>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% if recommendations.get('LOW') %}
+            <h3 class="text-success mt-4 mb-2"><i class="fas fa-lightbulb"></i> Advisory - Continuous Improvement</h3>
+            {% for rec in recommendations.LOW %}
+            <div class="correction-card" style="border-left-color: var(--success);">
+                <div class="correction-header">
+                    <span class="badge badge-info">LOW</span>
+                    <span class="correction-id">{{ rec.id }}</span>
+                </div>
+                <h4>{{ rec.title }}</h4>
+                <div class="correction-meta">
+                    <span>📁 {{ rec.file }}</span>
+                    {% if rec.get('effort') %}<span>⏱ Effort: {{ rec.effort }}</span>{% endif %}
+                    {% if rec.get('ref') %}<span>📖 Ref: {{ rec.ref }}</span>{% endif %}
+                </div>
+                <div class="correction-action"><strong>Action:</strong> {{ rec.action }}</div>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </section>
+        </section>
+    </main>
+
+    <!-- Scroll Progress Bar -->
+    <div class="scroll-progress">
+        <div class="scroll-progress-fill" id="scrollProgressFill"></div>
+    </div>
+
+    <!-- Scroll to Top FAB -->
+    <button class="scroll-top-fab" id="scrollTopFab" title="Voltar ao topo"><i class="fas fa-arrow-up"></i></button>
+
+    <!-- Toast -->
+    <div class="report-toast" id="reportToast">Copied!</div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ─── Dark Mode Persistence (dark-first) ──────────
+            const savedTheme = localStorage.getItem('pbiscore-report-theme');
+            // Default is dark (set in HTML). Only override to light if explicitly saved.
+            if (savedTheme === 'light') {
+                document.body.dataset.theme = '';
+            }
+
+            const themeBtn = document.querySelector('.theme-toggle');
+            const themeIcon = themeBtn ? themeBtn.querySelector('.theme-icon') : null;
+            const themeLabel = themeBtn ? themeBtn.querySelector('.theme-label') : null;
+
+            // Set initial icon/label based on active theme
+            if (document.body.dataset.theme !== 'dark' && themeIcon && themeLabel) {
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+                themeLabel.textContent = 'Modo Escuro';
+            }
+
+            if (themeBtn) {
+                themeBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const isDark = document.body.dataset.theme === 'dark';
+                    document.body.dataset.theme = isDark ? '' : 'dark';
+                    localStorage.setItem('pbiscore-report-theme', isDark ? 'light' : 'dark');
+
+                    // Animate icon spin + swap
+                    if (themeIcon) {
+                        themeIcon.classList.add('spin');
+                        setTimeout(() => {
+                            themeIcon.classList.replace(
+                                isDark ? 'fa-sun' : 'fa-moon',
+                                isDark ? 'fa-moon' : 'fa-sun'
+                            );
+                            themeIcon.classList.remove('spin');
+                        }, 250);
+                    }
+                    if (themeLabel) {
+                        themeLabel.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+                    }
+                });
+            }
+
+            // ─── Section Fade-In (progressive enhancement) ─────
+            // Sections are visible by default (CSS). JS adds animate-in
+            // class first (hides them), then IntersectionObserver reveals
+            // them with a staggered animation. If JS is blocked (e.g. CSP
+            // on blob: URLs), sections stay visible.
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(s => s.classList.add('animate-in'));
+            let sectionIdx = 0;
+            const sectionObserver = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) {
+                        e.target.style.transitionDelay = (sectionIdx * 100) + 'ms';
+                        e.target.classList.add('visible');
+                        sectionIdx++;
+                        sectionObserver.unobserve(e.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+            sections.forEach(s => sectionObserver.observe(s));
+
+            // ─── Sidebar Active Tracking ──────────────────────
+            const navItems = document.querySelectorAll('.nav-item');
+            const navObserver = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) {
+                        navItems.forEach(n => n.classList.remove('active'));
+                        const link = document.querySelector(`.nav-item[href="#${e.target.id}"]`);
+                        if (link) link.classList.add('active');
+                    }
+                });
+            }, { rootMargin: '-20% 0px -60% 0px' });
+            sections.forEach(s => { if (s.id) navObserver.observe(s); });
+
+            // ─── Scroll Progress Bar ──────────────────────────
+            const progressFill = document.getElementById('scrollProgressFill');
+            window.addEventListener('scroll', () => {
+                const h = document.documentElement.scrollHeight - window.innerHeight;
+                const pct = h > 0 ? (window.scrollY / h) * 100 : 0;
+                if (progressFill) progressFill.style.width = pct + '%';
+            }, { passive: true });
+
+            // ─── Scroll-to-Top FAB ────────────────────────────
+            const fab = document.getElementById('scrollTopFab');
+            window.addEventListener('scroll', () => {
+                if (fab) fab.classList.toggle('visible', window.scrollY > 400);
+            }, { passive: true });
+            if (fab) fab.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+            // ─── Table Filter (Nomenclature) ──────────────────
+            const nomenclatureSection = document.getElementById('nomenclature');
+            if (nomenclatureSection) {
+                const tables = nomenclatureSection.querySelectorAll('.violation-table');
+                tables.forEach(table => {
+                    const filter = document.createElement('input');
+                    filter.type = 'text';
+                    filter.className = 'table-filter';
+                    filter.placeholder = '🔍 Filter violations...';
+                    table.parentNode.insertBefore(filter, table);
+
+                    filter.addEventListener('input', () => {
+                        const q = filter.value.toLowerCase();
+                        const rows = table.querySelectorAll('tbody tr, tr:not(:first-child)');
+                        rows.forEach(row => {
+                            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+                        });
+                    });
+                });
+            }
+
+            // ─── Naming Table Pagination (large models) ───────
+            const namingTbody = document.getElementById('namingTbody');
+            if (namingTbody) {
+                const NAMING_PAGE_SIZE = 20;
+                const allIndexes = new Set();
+                namingTbody.querySelectorAll('.naming-row').forEach(row => {
+                    allIndexes.add(parseInt(row.dataset.namingIdx, 10));
+                });
+                const totalGroups = allIndexes.size;
+
+                if (totalGroups > NAMING_PAGE_SIZE) {
+                    let shown = NAMING_PAGE_SIZE;
+
+                    // Hide rows beyond threshold
+                    namingTbody.querySelectorAll('.naming-row, .naming-detail-row').forEach(row => {
+                        const idx = parseInt(row.dataset.namingIdx, 10);
+                        if (idx >= NAMING_PAGE_SIZE) {
+                            row.style.display = 'none';
+                        }
+                    });
+
+                    // Add "show more" button
+                    const btnContainer = document.createElement('div');
+                    btnContainer.style.cssText = 'text-align:center;margin:1rem 0;';
+                    const showMoreBtn = document.createElement('button');
+                    showMoreBtn.className = 'toggle-all-btn';
+                    showMoreBtn.style.cssText = 'padding:0.5rem 1.5rem;font-size:0.85rem;';
+                    showMoreBtn.innerHTML = '<i class="fas fa-chevron-down"></i> Show more (' + (totalGroups - NAMING_PAGE_SIZE) + ' tables remaining)';
+                    btnContainer.appendChild(showMoreBtn);
+
+                    const tableEl = namingTbody.closest('table');
+                    if (tableEl) tableEl.parentNode.insertBefore(btnContainer, tableEl.nextSibling);
+
+                    showMoreBtn.addEventListener('click', () => {
+                        const nextBatch = shown + NAMING_PAGE_SIZE;
+                        namingTbody.querySelectorAll('.naming-row, .naming-detail-row').forEach(row => {
+                            const idx = parseInt(row.dataset.namingIdx, 10);
+                            if (idx >= shown && idx < nextBatch) {
+                                row.style.display = '';
+                            }
+                        });
+                        shown = nextBatch;
+                        const remaining = totalGroups - shown;
+                        if (remaining <= 0) {
+                            btnContainer.remove();
+                        } else {
+                            showMoreBtn.innerHTML = '<i class="fas fa-chevron-down"></i> Show more (' + remaining + ' tables remaining)';
+                        }
+                    });
+                }
+            }
+
+            // ─── DAX Syntax Highlighting ──────────────────────
+            const daxKeywords = /\b(VAR|RETURN|IF|SWITCH|CALCULATE|FILTER|ALL|ALLEXCEPT|VALUES|SUMX|AVERAGEX|COUNTROWS|DIVIDE|RELATED|RELATEDTABLE|BLANK|TRUE|FALSE|NOT|AND|OR|IN|SELECTEDVALUE|HASONEVALUE|ISBLANK|EARLIER|EARLIEST|ADDCOLUMNS|SUMMARIZE|SUMMARIZECOLUMNS|TOPN|RANKX|GENERATE|CONCATENATEX|DISTINCTCOUNT|MAXX|MINX|UNION|INTERSECT|EXCEPT|DATATABLE|ROW|TREATAS|USERELATIONSHIP|CROSSFILTER|KEEPFILTERS|REMOVEFILTERS|ISINSCOPE|CONTAINSROW)\b/g;
+            const daxFunctions = /\b(SUM|COUNT|AVERAGE|MIN|MAX|COUNTA|COUNTBLANK|FORMAT|DATE|YEAR|MONTH|DAY|TODAY|NOW|EOMONTH|DATEDIFF|DATEADD|CALENDAR|CALENDARAUTO|LEFT|RIGHT|MID|LEN|TRIM|UPPER|LOWER|SUBSTITUTE|CONCATENATE|COMBINEVALUES|UNICHAR|REPT|SEARCH|FIND|PATHITEM|PATHCONTAINS)\b/g;
+
+            document.querySelectorAll('.dax-pre').forEach(pre => {
+                const rawText = pre.textContent;
+                let html = rawText;
+                html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                html = html.replace(/"[^"]*"/g, m => `<span class="str">${m}</span>`);
+                html = html.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
+                html = html.replace(daxKeywords, '<span class="kw">$&</span>');
+                html = html.replace(daxFunctions, '<span class="fn">$&</span>');
+
+                // Wrap lines for line numbers
+                const lines = html.split('\n');
+                html = lines.map(l => `<span class="dax-line">${l}</span>`).join('\n');
+
+                // Inject terminal bar before pre
+                const editorBar = document.createElement('div');
+                editorBar.className = 'dax-editor-bar';
+                editorBar.innerHTML = '<div class="editor-dots"><span></span><span></span><span></span></div><span class="editor-label">DAX</span>';
+                pre.parentNode.insertBefore(editorBar, pre);
+
+                // Wrap content in inner div for padding
+                pre.innerHTML = `<div class="dax-pre-inner">${html}</div>`;
+
+                // Add copy button
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'dax-copy-btn';
+                copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                copyBtn.addEventListener('click', () => {
+                    navigator.clipboard.writeText(rawText).then(() => showToast('DAX copied!'));
+                });
+                pre.appendChild(copyBtn);
+            });
+
+            // ─── Collapse / Expand All ────────────────────────
+            const sectionHeaders = document.querySelectorAll('.section-header');
+            sectionHeaders.forEach(header => {
+                const section = header.closest('.section');
+                const details = section ? section.querySelectorAll('details') : [];
+                if (details.length < 2) return;
+
+                const btn = document.createElement('button');
+                btn.className = 'toggle-all-btn';
+                btn.innerHTML = '<i class="fas fa-expand-arrows-alt"></i> Expand all';
+                let expanded = false;
+
+                btn.addEventListener('click', () => {
+                    expanded = !expanded;
+                    details.forEach(d => d.open = expanded);
+                    btn.innerHTML = expanded
+                        ? '<i class="fas fa-compress-arrows-alt"></i> Collapse all'
+                        : '<i class="fas fa-expand-arrows-alt"></i> Expand all';
+                });
+
+                header.appendChild(btn);
+            });
+
+            // ─── Keyboard Navigation (J/K) ───────────────────
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                const sectionIds = [...document.querySelectorAll('.section[id]')].map(s => s.id);
+                if (!sectionIds.length) return;
+
+                let currentIdx = -1;
+                const scrollY = window.scrollY + 100;
+                for (let i = sectionIds.length - 1; i >= 0; i--) {
+                    const el = document.getElementById(sectionIds[i]);
+                    if (el && el.offsetTop <= scrollY) { currentIdx = i; break; }
+                }
+
+                if (e.key === 'j' || e.key === 'J') {
+                    const next = Math.min(currentIdx + 1, sectionIds.length - 1);
+                    document.getElementById(sectionIds[next])?.scrollIntoView({ behavior: 'smooth' });
+                } else if (e.key === 'k' || e.key === 'K') {
+                    const prev = Math.max(currentIdx - 1, 0);
+                    document.getElementById(sectionIds[prev])?.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+
+            // ─── Toast Helper ─────────────────────────────────
+            function showToast(msg) {
+                const toast = document.getElementById('reportToast');
+                if (!toast) return;
+                toast.textContent = msg;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 1800);
+            }
+
+            // ─── Animated Count-Up (Phase 1) ─────────────────
+            function animateCounter(el) {
+                const target = parseInt(el.getAttribute('data-count-to') || el.textContent, 10);
+                if (isNaN(target) || el.dataset.animated) return;
+                el.dataset.animated = '1';
+                const duration = 1200;
+                const start = performance.now();
+                function tick(now) {
+                    const t = Math.min((now - start) / duration, 1);
+                    const ease = 1 - Math.pow(1 - t, 4);
+                    el.textContent = Math.round(ease * target);
+                    if (t < 1) requestAnimationFrame(tick);
+                }
+                requestAnimationFrame(tick);
+            }
+
+            const counterObserver = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (!e.isIntersecting) return;
+                    animateCounter(e.target);
+                    counterObserver.unobserve(e.target);
+                });
+            }, { threshold: 0.5 });
+            document.querySelectorAll('[data-count-to], .kpi-number, .stat-value').forEach(el => counterObserver.observe(el));
+
+            // ─── Sticky Section Headers (Phase 6) ────────────
+            const stickyObs = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    e.target.classList.toggle('is-stuck', !e.isIntersecting);
+                });
+            }, { threshold: 1.0 });
+            document.querySelectorAll('.section-header').forEach(h => stickyObs.observe(h));
+            // ─── ER Diagram Layout Engine ─────────────────────
+            const erDataEl = document.getElementById('erRelationshipsData');
+            if (erDataEl) {
+                const erData = JSON.parse(erDataEl.textContent);
+                const viewport = document.getElementById('erViewport');
+                const canvas = document.getElementById('erCanvas');
+                const svg = document.getElementById('erSvg');
+                const cards = canvas.querySelectorAll('.er-card');
+                const cardMap = {};
+                cards.forEach(c => { cardMap[c.dataset.table] = c; });
+
+                // ── Sugiyama Hierarchical Layout Engine ──
+
+                // Adjacency for barycenter
+                const adj = {};
+                erData.tables.forEach(t => { adj[t.name] = []; });
+                erData.relationships.forEach(r => {
+                    if (adj[r.from_table]) adj[r.from_table].push(r.to_table);
+                    if (adj[r.to_table]) adj[r.to_table].push(r.from_table);
+                });
+
+                function baryOrder(fixedRank, freeRank) {
+                    const posMap = {};
+                    fixedRank.forEach((name, idx) => { posMap[name] = idx; });
+                    const scored = freeRank.map(name => {
+                        const neighbors = (adj[name] || []).filter(n => posMap[n] !== undefined);
+                        if (!neighbors.length) return { name, score: Infinity };
+                        const avg = neighbors.reduce((s, n) => s + posMap[n], 0) / neighbors.length;
+                        return { name, score: avg };
+                    });
+                    scored.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+                    return scored.map(s => s.name);
+                }
+
+                function countCrossings(rks) {
+                    let total = 0;
+                    for (let r = 0; r < rks.length - 1; r++) {
+                        const top = rks[r], bot = rks[r + 1];
+                        const topPos = {}; top.forEach((n, i) => { topPos[n] = i; });
+                        const botPos = {}; bot.forEach((n, i) => { botPos[n] = i; });
+                        const edges = [];
+                        erData.relationships.forEach(rel => {
+                            const a = topPos[rel.from_table] ?? topPos[rel.to_table];
+                            const b = botPos[rel.to_table] ?? botPos[rel.from_table];
+                            if (a !== undefined && b !== undefined) edges.push([a, b]);
+                        });
+                        for (let i = 0; i < edges.length; i++)
+                            for (let j = i + 1; j < edges.length; j++)
+                                if ((edges[i][0] - edges[j][0]) * (edges[i][1] - edges[j][1]) < 0)
+                                    total++;
+                    }
+                    return total;
+                }
+
+                // ── layoutCards: positions only the given tables ──
+                function layoutCards(visibleNames) {
+                    const visibleSet = new Set(visibleNames);
+
+                    // Hide/show cards
+                    cards.forEach(card => {
+                        card.style.display = visibleSet.has(card.dataset.table) ? '' : 'none';
+                    });
+
+                    // Phase 0: Topological rank assignment
+                    // Dims → rank 0; Facts → sub-ranks by fact-to-fact depth; Others → last rank
+
+                    const factTables = erData.tables
+                        .filter(t => visibleSet.has(t.name) && t.type === 'fact')
+                        .map(t => t.name);
+                    const factSet = new Set(factTables);
+
+                    // Build directed fact-to-fact graph
+                    const factAdj = {}, factIn = {};
+                    factTables.forEach(n => { factAdj[n] = []; factIn[n] = 0; });
+                    erData.relationships.forEach(r => {
+                        if (factSet.has(r.from_table) && factSet.has(r.to_table)) {
+                            factAdj[r.from_table].push(r.to_table);
+                            factIn[r.to_table]++;
+                        }
+                    });
+
+                    // Kahn's BFS — compute depth per fact
+                    const depth = {};
+                    const queue = factTables.filter(n => factIn[n] === 0);
+                    queue.forEach(n => { depth[n] = 0; });
+                    while (queue.length) {
+                        const node = queue.shift();
+                        factAdj[node].forEach(next => {
+                            depth[next] = Math.max(depth[next] ?? 0, depth[node] + 1);
+                            if (--factIn[next] === 0) queue.push(next);
+                        });
+                    }
+                    // Cycle fallback: unvisited facts → depth 0
+                    factTables.forEach(n => { if (depth[n] === undefined) depth[n] = 0; });
+
+                    // Assemble final ranks array
+                    const maxFactDepth = factTables.length ? Math.max(...factTables.map(n => depth[n])) : -1;
+                    const ranks = [];
+                    ranks.push(erData.tables.filter(t => visibleSet.has(t.name) && t.type === 'dim').map(t => t.name));
+                    for (let d = 0; d <= maxFactDepth; d++)
+                        ranks.push(factTables.filter(n => depth[n] === d));
+                    ranks.push(erData.tables.filter(t => visibleSet.has(t.name) && t.type !== 'dim' && t.type !== 'fact').map(t => t.name));
+
+                    // Phase 3: Barycenter crossing minimization (4 sweeps)
+                    let bestRanks = ranks.map(r => [...r]);
+                    let bestCrossings = countCrossings(bestRanks);
+                    for (let sweep = 0; sweep < 4; sweep++) {
+                        if (sweep % 2 === 0) {
+                            for (let r = 1; r < ranks.length; r++)
+                                ranks[r] = baryOrder(ranks[r - 1], ranks[r]);
+                        } else {
+                            for (let r = ranks.length - 2; r >= 0; r--)
+                                ranks[r] = baryOrder(ranks[r + 1], ranks[r]);
+                        }
+                        const c = countCrossings(ranks);
+                        if (c < bestCrossings) {
+                            bestCrossings = c;
+                            bestRanks = ranks.map(r => [...r]);
+                        }
+                    }
+                    for (let r = 0; r < bestRanks.length; r++) ranks[r] = bestRanks[r];
+
+                    // Phase 4: Coordinate assignment with grid wrap
+                    const MAX_PER_ROW = 5;
+                    const RANK_GAP_Y = 280;
+                    const NODE_GAP_X = 50;
+                    const SUB_ROW_GAP = 160;
+                    const CANVAS_PAD = 100;
+
+                    let yOffset = CANVAS_PAD;
+                    const subRowWidths = [];
+                    const subRowYs = [];
+                    const subRowNodes = [];
+
+                    ranks.forEach(rank => {
+                        if (!rank.length) { yOffset += RANK_GAP_Y; return; }
+                        const subRows = [];
+                        for (let i = 0; i < rank.length; i += MAX_PER_ROW)
+                            subRows.push(rank.slice(i, i + MAX_PER_ROW));
+
+                        subRows.forEach(subRow => {
+                            let xCursor = CANVAS_PAD;
+                            subRow.forEach(name => {
+                                const card = cardMap[name];
+                                if (!card) return;
+                                card.style.left = xCursor + 'px';
+                                card.style.top = yOffset + 'px';
+                                xCursor += card.offsetWidth + NODE_GAP_X;
+                            });
+                            subRowWidths.push(xCursor - NODE_GAP_X - CANVAS_PAD);
+                            subRowYs.push(yOffset);
+                            subRowNodes.push(subRow);
+                            yOffset += SUB_ROW_GAP;
+                        });
+                        yOffset += RANK_GAP_Y - SUB_ROW_GAP;
+                    });
+
+                    // Center sub-rows relative to widest
+                    const maxW = Math.max(...subRowWidths, 1);
+                    subRowNodes.forEach((subRow, i) => {
+                        const offset = (maxW - subRowWidths[i]) / 2;
+                        if (offset <= 0) return;
+                        subRow.forEach(name => {
+                            const card = cardMap[name];
+                            if (card) card.style.left = (parseFloat(card.style.left) + offset) + 'px';
+                        });
+                    });
+                }
+
+                // ── Draw SVG connectors ──
+                function getCardCenter(card) {
+                    const l = parseFloat(card.style.left) || 0;
+                    const t = parseFloat(card.style.top) || 0;
+                    const w = card.offsetWidth;
+                    const h = card.offsetHeight;
+                    return { x: l + w / 2, y: t + h / 2 };
+                }
+
+                function getEdgePoint(card, target) {
+                    const c = getCardCenter(card);
+                    const t = target;
+                    const w = card.offsetWidth / 2;
+                    const h = card.offsetHeight / 2;
+                    const dx = t.x - c.x;
+                    const dy = t.y - c.y;
+                    const ratio = Math.min(Math.abs(w / (dx || 1)), Math.abs(h / (dy || 1)));
+                    return { x: c.x + dx * Math.min(ratio, 1), y: c.y + dy * Math.min(ratio, 1) };
+                }
+
+                // ── Problem filter state (default: Focus Mode) ──
+                let erFilterActive = true;
+
+                function getProblematicTables() {
+                    const tables = new Set();
+                    erData.relationships.forEach(rel => {
+                        if (rel.has_violation) {
+                            tables.add(rel.from_table);
+                            tables.add(rel.to_table);
+                        }
+                    });
+                    return tables;
+                }
+
+                // ── Smart zoom: fit to violated nodes ──
+                function fitToViolations() {
+                    const violatedTables = getProblematicTables();
+                    const involvedCards = [...cards].filter(c => violatedTables.has(c.dataset.table));
+                    if (!involvedCards.length) {
+                        // Fallback: fit all
+                        scale = 0.38; panX = -200; panY = -80;
+                        applyTransform(); updateMinimap(); return;
+                    }
+                    const PADDING = 80;
+                    const xs = involvedCards.map(c => parseInt(c.style.left));
+                    const ys = involvedCards.map(c => parseInt(c.style.top));
+                    const x2s = involvedCards.map(c => parseInt(c.style.left) + c.offsetWidth);
+                    const y2s = involvedCards.map(c => parseInt(c.style.top) + c.offsetHeight);
+                    const minX = Math.min(...xs) - PADDING;
+                    const minY = Math.min(...ys) - PADDING;
+                    const maxX = Math.max(...x2s) + PADDING;
+                    const maxY = Math.max(...y2s) + PADDING;
+                    const bw = maxX - minX, bh = maxY - minY;
+                    const vw = viewport.offsetWidth, vh = viewport.offsetHeight;
+                    scale = Math.min(vw / bw, vh / bh, 1.2);
+                    panX = (vw - bw * scale) / 2 - minX * scale;
+                    panY = (vh - bh * scale) / 2 - minY * scale;
+                    applyTransform(); updateMinimap();
+                }
+
+                function applyErFilter() {
+                    if (erFilterActive) {
+                        // Focus Mode: only violation tables
+                        const violationTables = [...getProblematicTables()];
+                        layoutCards(violationTables.length ? violationTables : erData.tables.map(t => t.name));
+                    } else {
+                        // Show All: all tables with grid wrap
+                        layoutCards(erData.tables.map(t => t.name));
+                    }
+                    drawLinks();
+                    fitToViolations();
+                }
+
+                function drawLinks() {
+                    svg.innerHTML = '';
+                    const ns = 'http://www.w3.org/2000/svg';
+                    erData.relationships.forEach(rel => {
+                        // In filter mode, skip clean relationships
+                        if (erFilterActive && !rel.has_violation) return;
+
+                        const fromCard = cardMap[rel.from_table];
+                        const toCard = cardMap[rel.to_table];
+                        if (!fromCard || !toCard) return;
+                        // Skip hidden cards (filtered out by layoutCards)
+                        if (fromCard.style.display === 'none' || toCard.style.display === 'none') return;
+
+                        const fromCenter = getCardCenter(fromCard);
+                        const toCenter = getCardCenter(toCard);
+                        const from = getEdgePoint(fromCard, toCenter);
+                        const to = getEdgePoint(toCard, fromCenter);
+
+                        // Bézier curve
+                        const midX = (from.x + to.x) / 2;
+                        const midY = (from.y + to.y) / 2;
+                        const dx = to.x - from.x;
+                        const dy = to.y - from.y;
+                        const cpOffset = Math.min(80, Math.sqrt(dx * dx + dy * dy) * 0.3);
+                        const cx1 = from.x + (dx > 0 ? cpOffset : -cpOffset);
+                        const cy1 = from.y;
+                        const cx2 = to.x - (dx > 0 ? cpOffset : -cpOffset);
+                        const cy2 = to.y;
+
+                        const path = document.createElementNS(ns, 'path');
+                        path.setAttribute('d', `M${from.x},${from.y} C${cx1},${cy1} ${cx2},${cy2} ${to.x},${to.y}`);
+                        path.setAttribute('class', rel.has_violation ? 'er-link-problem' : 'er-link-ok');
+                        svg.appendChild(path);
+
+                        // ── Badge labels ──
+                        function drawBadge(text, x, y, bgColor, textColor) {
+                            const PAD_X = 5, PAD_Y = 3, fontSize = 10;
+                            const tw = text.length * 6.2;
+                            const bw = tw + PAD_X * 2;
+                            const bh = fontSize + PAD_Y * 2;
+
+                            const rect = document.createElementNS(ns, 'rect');
+                            rect.setAttribute('x', x - bw / 2);
+                            rect.setAttribute('y', y - bh / 2);
+                            rect.setAttribute('width', bw);
+                            rect.setAttribute('height', bh);
+                            rect.setAttribute('rx', 4);
+                            rect.setAttribute('fill', bgColor);
+                            rect.setAttribute('stroke', textColor);
+                            rect.setAttribute('stroke-width', '0.8');
+                            rect.setAttribute('opacity', '0.92');
+                            svg.appendChild(rect);
+
+                            const txt = document.createElementNS(ns, 'text');
+                            txt.setAttribute('x', x);
+                            txt.setAttribute('y', y + 4);
+                            txt.setAttribute('text-anchor', 'middle');
+                            txt.setAttribute('font-size', fontSize);
+                            txt.setAttribute('font-family', "'Inter', sans-serif");
+                            txt.setAttribute('font-weight', '700');
+                            txt.setAttribute('fill', textColor);
+                            txt.textContent = text;
+                            svg.appendChild(txt);
+
+                            return bw;
+                        }
+
+                        const isDark = document.body.dataset.theme === 'dark';
+                        const cardBg = isDark ? '#1e293b' : '#f8fafc';
+                        const cardText = isDark ? '#94a3b8' : '#475569';
+
+                        if (rel.has_violation && rel.violation_tag) {
+                            const gap = 4;
+                            // Hide grey cardinality badge if cardinality is already part of the violation tag
+                            const cardInTag = rel.violation_tag === rel.cardinality || rel.violation_tag.includes(rel.cardinality);
+                            if (!cardInTag) {
+                                const cardW = rel.cardinality.length * 6.2 + 10;
+                                const tagW = rel.violation_tag.length * 6.2 + 10;
+                                const startX = midX - (cardW + gap + tagW) / 2 + cardW / 2;
+                                drawBadge(rel.cardinality, startX, midY - 8, cardBg, cardText);
+                                drawBadge(rel.violation_tag, startX + cardW / 2 + gap + tagW / 2, midY - 8, 'rgba(239,68,68,0.15)', '#ef4444');
+                            } else {
+                                // cardinality already in tag (e.g. M:M, or M:M + BIDIR + FACT→FACT): only red badge
+                                drawBadge(rel.violation_tag, midX, midY - 8, 'rgba(239,68,68,0.15)', '#ef4444');
+                            }
+                        } else {
+                            // Single cardinality badge
+                            drawBadge(rel.cardinality, midX, midY - 8, cardBg, cardText);
+                        }
+
+                    });
+                }
+
+                // ── Filter button wiring ──
+                const filterBtn = document.getElementById('erFilterProblems');
+                if (filterBtn) {
+                    const hasViolations = erData.relationships.some(r => r.has_violation);
+                    if (!hasViolations) {
+                        filterBtn.disabled = true;
+                        filterBtn.title = 'No problematic relationships found';
+                        filterBtn.style.opacity = '0.4';
+                        erFilterActive = false;
+                    } else {
+                        // Default: Focus Mode active
+                        filterBtn.classList.add('er-filter-active');
+                        filterBtn.innerHTML = '<i class="fas fa-times-circle"></i> Show all';
+                        filterBtn.addEventListener('click', () => {
+                            erFilterActive = !erFilterActive;
+                            filterBtn.classList.toggle('er-filter-active', erFilterActive);
+                            filterBtn.innerHTML = erFilterActive
+                                ? '<i class="fas fa-times-circle"></i> Show all'
+                                : '<i class="fas fa-exclamation-triangle"></i> Problems only';
+                            applyErFilter();
+                            updateMinimap();
+                        });
+                    }
+                }
+
+                // Initial render: apply filter + layout + zoom
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        applyErFilter();
+                        updateMinimap();
+                    });
+                });
+
+                // ── Fit Violations button wiring ──
+                const fitViolBtn = document.getElementById('erFitViolations');
+                if (fitViolBtn) {
+                    fitViolBtn.addEventListener('click', fitToViolations);
+                }
+
+                // ── Pan & Zoom ──
+                let scale = 0.42;
+                let panX = -250;
+                let panY = -100;
+                let isPanning = false;
+                let startX, startY;
+
+                function applyTransform() {
+                    canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+                }
+                applyTransform();
+
+                viewport.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const delta = e.deltaY > 0 ? -0.05 : 0.05;
+                    scale = Math.max(0.15, Math.min(2, scale + delta));
+                    applyTransform();
+                    updateMinimap();
+                }, { passive: false });
+
+                viewport.addEventListener('mousedown', (e) => {
+                    isPanning = true;
+                    startX = e.clientX - panX;
+                    startY = e.clientY - panY;
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (!isPanning) return;
+                    panX = e.clientX - startX;
+                    panY = e.clientY - startY;
+                    applyTransform();
+                    updateMinimap();
+                });
+
+                document.addEventListener('mouseup', () => { isPanning = false; });
+
+                // Zoom toolbar
+                document.querySelectorAll('[data-er-zoom]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const action = btn.dataset.erZoom;
+                        if (action === 'in') scale = Math.min(2, scale + 0.1);
+                        else if (action === 'out') scale = Math.max(0.15, scale - 0.1);
+                        else if (action === 'fit') { fitToViolations(); return; }
+                        applyTransform();
+                        updateMinimap();
+                    });
+                });
+
+                // ── Minimap ──
+                const minimapCanvas = document.getElementById('erMinimapCanvas');
+                function updateMinimap() {
+                    if (!minimapCanvas) return;
+                    const ctx = minimapCanvas.getContext('2d');
+                    const mW = minimapCanvas.width = 160;
+                    const mH = minimapCanvas.height = 110;
+                    ctx.clearRect(0, 0, mW, mH);
+
+                    // Find bounds
+                    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                    cards.forEach(c => {
+                        if (c.style.display === 'none') return; // Skip hidden cards
+                        const l = parseFloat(c.style.left) || 0;
+                        const t = parseFloat(c.style.top) || 0;
+                        minX = Math.min(minX, l);
+                        minY = Math.min(minY, t);
+                        maxX = Math.max(maxX, l + c.offsetWidth);
+                        maxY = Math.max(maxY, t + c.offsetHeight);
+                    });
+                    const rangeX = (maxX - minX) || 1;
+                    const rangeY = (maxY - minY) || 1;
+                    const padding = 20;
+                    const sX = (mW - padding * 2) / rangeX;
+                    const sY = (mH - padding * 2) / rangeY;
+                    const s = Math.min(sX, sY);
+
+                    // Draw cards
+                    cards.forEach(c => {
+                        if (c.style.display === 'none') return; // Skip hidden cards
+                        const l = parseFloat(c.style.left) || 0;
+                        const t = parseFloat(c.style.top) || 0;
+                        const x = padding + (l - minX) * s;
+                        const y = padding + (t - minY) * s;
+                        const w = c.offsetWidth * s;
+                        const h = c.offsetHeight * s;
+                        const type = c.dataset.type;
+                        ctx.fillStyle = type === 'fact' ? '#22c55e' : type === 'dim' ? '#3b82f6' : '#f59e0b';
+                        ctx.globalAlpha = 0.6;
+                        ctx.fillRect(x, y, Math.max(w, 4), Math.max(h, 3));
+                    });
+
+                    // Draw viewport rect
+                    ctx.globalAlpha = 0.25;
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1.5;
+                    const vx = padding + (-panX / scale - minX) * s;
+                    const vy = padding + (-panY / scale - minY) * s;
+                    const vw = (viewport.offsetWidth / scale) * s;
+                    const vh = (viewport.offsetHeight / scale) * s;
+                    ctx.strokeRect(vx, vy, vw, vh);
+                    ctx.globalAlpha = 1;
+                }
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(updateMinimap);
+                });
+            }
+
+        })();
+
+        // Fase 2: Collapsible Sections (sections always start expanded; collapse state NOT persisted)
+        (function initCollapsibles() {
+            document.querySelectorAll('.section-collapse-btn').forEach(btn => {
+                const target = btn.dataset.target;
+                const section = document.getElementById(target);
+                if (!section) return;
+
+                // Always start expanded — do NOT restore from localStorage
+                section.classList.remove('is-collapsed');
+
+                btn.addEventListener('click', () => {
+                    section.classList.toggle('is-collapsed');
+                });
+            });
+        })();
+
+        // Fase 3: Real-time filter for Nomenclature table
+        window.filterNaming = function () {
+            const q = (document.getElementById('namingSearch')?.value || '').toLowerCase();
+            const rows = document.querySelectorAll('#namingTbody .naming-row');
+            const detailRows = document.querySelectorAll('#namingTbody .naming-detail-row');
+            let visible = 0;
+
+            rows.forEach(row => {
+                const tableName = (row.dataset.tableName || '').toLowerCase();
+                const rowText = row.textContent.toLowerCase();
+                const match = !q || tableName.includes(q) || rowText.includes(q);
+                row.classList.toggle('hidden-row', !match);
+                if (match) visible++;
+
+                // Also toggle the corresponding detail row
+                const idx = row.dataset.namingIdx;
+                const detail = document.querySelector(`.naming-detail-row[data-naming-idx="${idx}"]`);
+                if (detail) detail.classList.toggle('hidden-row', !match);
+            });
+
+            const countEl = document.getElementById('namingCount');
+            if (countEl) countEl.textContent = visible + ' table' + (visible !== 1 ? 's' : '');
+        };
+
+        // Fase 4: Diff Viewer copy buttons
+        document.querySelectorAll('.diff-pane').forEach(pane => {
+            const header = pane.querySelector('.diff-pane-header');
+            const code = pane.querySelector('.diff-code');
+            if (!header || !code) return;
+
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'copy-btn';
+            copyBtn.innerHTML = '<i class="fas fa-copy"></i>';
+            copyBtn.title = 'Copy code';
+            copyBtn.addEventListener('click', () => {
+                navigator.clipboard.writeText(code.textContent).then(() => {
+                    copyBtn.innerHTML = '<i class="fas fa-check"></i>';
+                    setTimeout(() => { copyBtn.innerHTML = '<i class="fas fa-copy"></i>'; }, 1500);
+                });
+            });
+            header.appendChild(copyBtn);
+        });
+
+        // Fase 5: Embedded JSON (audit data for client-side use)
+        const auditDataEl = document.getElementById('auditJsonData');
+        if (auditDataEl) {
+            try {
+                window.__auditData = JSON.parse(auditDataEl.textContent);
+            } catch (e) { console.warn('audit JSON parse error', e); }
+        }
+    </script>
+
+    <script>
+        function downloadReport() {
+            const btn = document.getElementById('downloadHtmlBtn');
+            if (btn) btn.style.display = 'none';
+
+            // Allow time for DOM to update the display:none before capturing
+            setTimeout(() => {
+                const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement("a");
+                a.href = url;
+
+                // Create a filename from the title
+                let filename = document.title.replace(' — PBI Score', '').replace(/[^a-zA-Z0-9_-]/g, '_');
+                if (!filename || filename === '_') filename = 'PBI_Score_Report';
+
+                a.download = filename + ".html";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                if (btn) btn.style.display = '';
+            }, 50);
+        }
+    </script>
+
+    <!-- Fase 5: Embedded Audit JSON -->
+    <script id="auditJsonData" type="application/json">{{ audit_json | safe }}</script>
+
+</body>
+
+</html>

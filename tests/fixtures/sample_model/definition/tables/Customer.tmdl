@@ -1,0 +1,35 @@
+table Customer
+	lineageTag: 33333333-0000-0000-0000-000000000001
+
+	column cd_CustomerId
+		dataType: int64
+		formatString: 0
+		lineageTag: 33333333-0000-0000-0000-000000000011
+		summarizeBy: none
+		sourceColumn: cd_CustomerId
+
+	column nm_Customer
+		dataType: string
+		lineageTag: 33333333-0000-0000-0000-000000000012
+		summarizeBy: none
+		sourceColumn: nm_Customer
+
+	column Country
+		dataType: string
+		lineageTag: 33333333-0000-0000-0000-000000000013
+		summarizeBy: none
+		sourceColumn: Country
+
+	/// Number of distinct customers in the current filter context.
+	measure 'Customer Count' = DISTINCTCOUNT(Customer[cd_CustomerId])
+		formatString: 0
+		displayFolder: Customer
+		lineageTag: 33333333-0000-0000-0000-000000000021
+
+	partition Customer = m
+		mode: import
+		source =
+			let
+				Source = #"Source"
+			in
+				Source

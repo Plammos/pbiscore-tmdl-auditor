@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>{{ post.title }} — PBI Score Community</title>
+    <meta name="description" content="{{ post.body[:160] }}">
+    <meta property="og:title" content="{{ post.title }}">
+    <meta property="og:description" content="{{ post.body[:160] }}">
+    <meta property="og:type" content="article">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <link rel="stylesheet" href="/static/css/inner-pages.css?v=1.0">
+    <link rel="stylesheet" href="/static/css/forum.css?v=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <script defer src="/static/js/i18n.js"></script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "DiscussionForumPosting",
+        "headline": "{{ post.title | e }}",
+        "text": "{{ post.body[:500] | e }}",
+        "datePublished": "{{ post.created_at }}",
+        "author": {
+            "@type": "Person",
+            "name": "{{ author_email }}"
+        },
+        "interactionStatistic": [
+            { "@type": "InteractionCounter", "interactionType": "https://schema.org/CommentAction", "userInteractionCount": {{ post.comment_count }} },
+            { "@type": "InteractionCounter", "interactionType": "https://schema.org/LikeAction", "userInteractionCount": {{ post.vote_score }} }
+        ]
+    }
+    </script>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <nav class="navbar navbar-light-theme" id="navbar" aria-label="Main navigation">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" data-i18n-aria-label="nav.toggleNavigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        {% if user %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community" class="active"><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/community" class="active"><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+            <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+            <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+            <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+        </div>
+        <a href="/auth/login" class="btn-cta-nav">
+            <i class="fas fa-sign-in-alt" aria-hidden="true"></i> <span data-i18n="nav.signIn">Sign In</span>
+        </a>
+        {% endif %}
+    </nav>
+
+    <input type="hidden" id="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" id="post_id" value="{{ post.id }}">
+    <input type="hidden" id="post_slug" value="{{ post.slug }}">
+    <input type="hidden" id="post_category" value="{{ post.category }}">
+    <input type="hidden" id="post_author_id" value="{{ post.author_id }}">
+    <input type="hidden" id="current_user_id" value="{{ user.id if user else '' }}">
+    <input type="hidden" id="is_admin" value="{{ 'true' if is_admin else 'false' }}">
+
+    <section class="forum-section" id="main-content">
+        <div class="forum-back-wrapper">
+            <a href="/community" class="forum-back-link">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> <span data-i18n="forum.backToCommunity">Back to Community</span>
+            </a>
+        </div>
+
+        <!-- Post Detail -->
+        <div class="post-detail">
+            <div class="post-detail__header">
+                <div class="post-detail__badges">
+                    <span class="status-badge status-badge--{{ post.status }}">{{ post.status.replace('_', ' ') }}</span>
+                    {% if post.pinned %}<span class="tag-chip tag-chip--pinned"><i class="fas fa-thumbtack" aria-hidden="true"></i> <span data-i18n="forum.pinned">Pinned</span></span>{% endif %}
+                    {% if post.locked %}<span class="tag-chip tag-chip--locked"><i class="fas fa-lock" aria-hidden="true"></i> <span data-i18n="forum.locked">Locked</span></span>{% endif %}
+                    {% if post.has_accepted_answer %}<span class="accepted-badge"><i class="fas fa-check-circle" aria-hidden="true"></i> <span data-i18n="forum.solved">Solved</span></span>{% endif %}
+                </div>
+                <h1 class="post-detail__title">{{ post.title }}</h1>
+                <div class="post-detail__author">
+                    <span class="avatar-circle" style="background:{{ author_avatar_color }};" aria-hidden="true">{{ author_initials }}</span>
+                    <span>by <strong>{{ author_display_name }}</strong></span>
+                    {% if author_plan != 'free' %}<span class="badge-{{ author_plan }}">{{ author_plan | upper }}</span>{% endif %}
+                    <span>&middot;</span>
+                    <span><time datetime="{{ post.created_at }}">{{ post.created_at.strftime('%Y-%m-%d') if post.created_at else '' }}</time></span>
+                    <span>&middot;</span>
+                    <span><i class="fas fa-eye" aria-hidden="true"></i> {{ post.view_count }} <span data-i18n="forum.views">views</span></span>
+                </div>
+            </div>
+
+            <div class="post-detail__body markdown-body">
+                {{ body_html | safe }}
+            </div>
+
+            <div class="post-detail__tags">
+                {% for tag in tags %}
+                <a href="/community?tag={{ tag.slug }}" class="tag-chip">{{ tag.name }}</a>
+                {% endfor %}
+            </div>
+
+            <div class="post-detail__actions">
+                <div class="post-detail__vote-group">
+                    <button class="vote-btn" id="postVoteUp" data-value="1" aria-label="Upvote">
+                        <i class="fas fa-caret-up" aria-hidden="true"></i>
+                    </button>
+                    <span class="vote-score" id="postVoteScore">{{ post.vote_score }}</span>
+                    <button class="vote-btn" id="postVoteDown" data-value="-1" aria-label="Downvote">
+                        <i class="fas fa-caret-down" aria-hidden="true"></i>
+                    </button>
+                </div>
+                {% if user and (user.id == post.author_id or is_admin) %}
+                <a href="/community/edit/{{ post.id }}" class="forum-edit-link">
+                    <i class="fas fa-edit" aria-hidden="true"></i> <span data-i18n="forum.edit">Edit</span>
+                </a>
+                {% endif %}
+                {% if is_admin %}
+                <button id="btnPin" class="forum-admin-btn">
+                    <i class="fas fa-thumbtack" aria-hidden="true"></i> {{ 'Unpin' if post.pinned else 'Pin' }}
+                </button>
+                <button id="btnLock" class="forum-admin-btn">
+                    <i class="fas fa-lock" aria-hidden="true"></i> {{ 'Unlock' if post.locked else 'Lock' }}
+                </button>
+                <button id="btnDelete" class="forum-admin-btn forum-admin-btn--danger">
+                    <i class="fas fa-trash" aria-hidden="true"></i> <span data-i18n="forum.delete">Delete</span>
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Comments -->
+        <div class="comments-section">
+            <div class="comments-section__header">
+                <i class="fas fa-comments" aria-hidden="true"></i>
+                <span id="commentCount">{{ post.comment_count }}</span> <span data-i18n="forum.comments">Comments</span>
+            </div>
+
+            <div id="commentsList">
+                {% for comment in comments %}
+                <div class="comment-thread {% if comment.parent_id %}reply{% endif %}" data-comment-id="{{ comment.id }}">
+                    <div class="comment {% if comment.is_accepted %}accepted{% endif %}">
+                        <div class="comment__header">
+                            <span class="avatar-circle avatar-circle--sm" style="background:{{ comment.author_avatar_color }};" aria-hidden="true">{{ comment.author_initials }}</span>
+                            <span class="comment__author">{{ comment.author_display_name }}</span>
+                            {% if comment.author_plan != 'free' %}<span class="badge-{{ comment.author_plan }}">{{ comment.author_plan | upper }}</span>{% endif %}
+                            <span>&middot;</span>
+                            <time datetime="{{ comment.created_at }}">{{ comment.created_at[:10] if comment.created_at else '' }}</time>
+                            {% if comment.is_accepted %}
+                            <span class="accepted-badge"><i class="fas fa-check-circle" aria-hidden="true"></i> Accepted Answer</span>
+                            {% endif %}
+                        </div>
+                        <div class="comment__body markdown-body">{{ comment.body_html | safe }}</div>
+                        <div class="comment__actions">
+                            <div class="comment__vote-group">
+                                <button class="vote-btn comment-vote-up" data-comment-id="{{ comment.id }}" data-value="1" aria-label="Upvote">
+                                    <i class="fas fa-caret-up" aria-hidden="true"></i>
+                                </button>
+                                <span class="vote-score comment-vote-score" data-comment-id="{{ comment.id }}">{{ comment.vote_score }}</span>
+                                <button class="vote-btn comment-vote-down" data-comment-id="{{ comment.id }}" data-value="-1" aria-label="Downvote">
+                                    <i class="fas fa-caret-down" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            {% if user and not post.locked %}
+                            <button class="reply-btn" data-comment-id="{{ comment.id }}">
+                                <i class="fas fa-reply" aria-hidden="true"></i> <span data-i18n="forum.reply">Reply</span>
+                            </button>
+                            {% endif %}
+                            {% if user and post.category == 'questions' and user.id == post.author_id %}
+                            <button class="accept-btn" data-comment-id="{{ comment.id }}">
+                                <i class="fas fa-check" aria-hidden="true"></i> {{ 'Unaccept' if comment.is_accepted else 'Accept' }}
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- New Comment Form -->
+            {% if user and not post.locked %}
+            <div class="comment-form" id="commentForm">
+                <h3 class="comment-form__heading" data-i18n="forum.leaveComment">Leave a comment</h3>
+                <textarea id="commentBody" placeholder="Write your response… (Markdown supported)" required minlength="1" maxlength="10000"></textarea>
+                <!-- Honeypot -->
+                <div style="position:absolute;left:-9999px;" aria-hidden="true">
+                    <input type="text" name="website" id="commentHoneypot" tabindex="-1" autocomplete="off">
+                </div>
+                <input type="hidden" id="replyToId" value="">
+                <div id="replyIndicator" class="reply-indicator">
+                    Replying to <span id="replyToAuthor"></span>
+                    <button id="cancelReply" class="reply-indicator__cancel" data-i18n="forum.cancel">Cancel</button>
+                </div>
+                <div class="comment-form__submit">
+                    <button id="submitComment" class="forum-btn-submit">
+                        <i class="fas fa-paper-plane" aria-hidden="true"></i> <span data-i18n="forum.submit">Submit</span>
+                    </button>
+                </div>
+            </div>
+            {% elif not user %}
+            <div class="forum-auth-prompt">
+                <p data-i18n="forum.signInToComment">Sign in to join the discussion</p>
+                <a href="/auth/login">
+                    <i class="fas fa-sign-in-alt" aria-hidden="true"></i> <span data-i18n="nav.signIn">Sign In</span>
+                </a>
+            </div>
+            {% elif post.locked %}
+            <div class="forum-locked-notice">
+                <p><i class="fas fa-lock" aria-hidden="true"></i> This discussion is locked.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <script>
+    (function() {
+        'use strict';
+        var hamburger = document.getElementById('navHamburger');
+        var navLinks = document.getElementById('navLinks');
+        if (hamburger && navLinks) {
+            hamburger.addEventListener('click', function() {
+                hamburger.classList.toggle('active');
+                navLinks.classList.toggle('mobile-open');
+                hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+            });
+            navLinks.querySelectorAll('a').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    hamburger.classList.remove('active');
+                    navLinks.classList.remove('mobile-open');
+                    hamburger.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
+    })();
+    </script>
+    <script>
+    (function() {
+        var sel = document.getElementById('langSelector');
+        if (!sel) return;
+        sel.querySelectorAll('.lang-option').forEach(function(opt) {
+            opt.addEventListener('click', function() {
+                setLanguage(this.getAttribute('data-lang'));
+            });
+        });
+    })();
+    </script>
+    <script src="/static/js/forum-detail.js?v=1.0"></script>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand">PBI Score</a>
+                    <span class="footer-copy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing">Pricing</a>
+                    <a href="/terms">Terms</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="mailto:support@pbiscore.com">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>API Documentation — PBI Score</title>
+    <meta name="description" content="PBI Score CI/CD API documentation. Integrate Power BI model audits into your pipelines.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <link rel="stylesheet" href="/static/css/inner-pages.css?v=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <script src="/static/js/i18n.js"></script>
+</head>
+
+<body>
+<noscript>
+    <div style="padding:2rem;text-align:center;font-family:system-ui;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;">
+        This site requires JavaScript to function. Please enable JavaScript in your browser settings.
+    </div>
+</noscript>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <nav class="navbar navbar-light-theme" id="navbar">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" data-i18n-aria-label="nav.toggleNavigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"{{ ' class="active"' if active_page == 'analyze' else '' }}><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"{{ ' class="active"' if active_page == 'settings' else '' }}><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"{{ ' class="active"' if active_page == 'api_keys' else '' }}><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"{{ ' class="active"' if active_page == 'api_docs' else '' }}><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community"{{ ' class="active"' if active_page == 'community' else '' }}><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            {% if user %}
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+            {% else %}
+            <a href="/auth/login" class="btn-cta-nav" data-i18n="nav.signIn">Sign In</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <section class="app-section" id="main-content">
+        <div class="app-header">
+            <h1><i class="fas fa-book" aria-hidden="true"></i> <span data-i18n="apiDocs.title">API <span class="text-gradient">Documentation</span></span></h1>
+            <p data-i18n="apiDocs.subtitle">Integrate PBI Score audits into your CI/CD pipelines with our REST API.</p>
+        </div>
+
+        <ul class="toc" aria-label="Table of contents">
+            <li><a href="#quickstart" data-i18n="apiDocs.tocQuickStart">Quick Start</a></li>
+            <li><a href="#auth" data-i18n="apiDocs.tocAuth">Authentication</a></li>
+            <li><a href="#endpoints" data-i18n="apiDocs.tocEndpoints">Endpoints</a></li>
+            <li><a href="#formats" data-i18n="apiDocs.tocFormats">Formats</a></li>
+            <li><a href="#quality-gate" data-i18n="apiDocs.tocQualityGate">Quality Gate</a></li>
+            <li><a href="#rate-limits" data-i18n="apiDocs.tocRateLimits">Rate Limits</a></li>
+            <li><a href="#examples" data-i18n="apiDocs.tocPipelineGenerator">Pipeline Generator</a></li>
+            <li><a href="#errors" data-i18n="apiDocs.tocErrors">Error Codes</a></li>
+        </ul>
+
+        <!-- Quick Start -->
+        <div class="app-card" id="quickstart">
+            <h2><i class="fas fa-rocket" aria-hidden="true"></i> <span data-i18n="apiDocs.quickStartTitle">Quick Start</span></h2>
+            <p data-i18n="apiDocs.quickStartIntro">Get up and running in three steps:</p>
+            <div class="steps-list">
+                <p><span class="step-number">1</span> <span data-i18n="apiDocs.quickStartStep1"><strong>Create an API key</strong> from the <a href="/api-keys">API Keys</a> dashboard (Pro/Enterprise).</span></p>
+                <p><span class="step-number">2</span> <span data-i18n="apiDocs.quickStartStep2"><strong>Configure your pipeline</strong> to call the audit endpoint with your TMDL files.</span></p>
+                <p><span class="step-number">3</span> <span data-i18n="apiDocs.quickStartStep3"><strong>Run the audit</strong> and check the quality gate result.</span></p>
+            </div>
+
+<pre class="code-block"># Quick test with curl
+curl -X POST https://pbiscore.com/api/v1/audit \
+  -H "Authorization: Bearer <YOUR_API_KEY>" \
+  -F "files=@definition/model.tmdl" \
+  -F "files=@definition/tables/Sales.tmdl" \
+  -F "format=json"</pre>
+        </div>
+
+        <!-- Authentication -->
+        <div class="app-card" id="auth">
+            <h2><i class="fas fa-lock" aria-hidden="true"></i> <span data-i18n="apiDocs.authTitle">Authentication</span></h2>
+            <p data-i18n="apiDocs.authIntro">All API requests require a Bearer token in the <code class="inline">Authorization</code> header:</p>
+<pre class="code-block">Authorization: Bearer <YOUR_API_KEY></pre>
+            <p data-i18n="apiDocs.authKeyInfo">API keys start with <code class="inline">sk_live_</code> and are available on Pro and Enterprise plans. Create and manage keys from the <a href="/api-keys">API Keys</a> page.</p>
+        </div>
+
+        <!-- Endpoints -->
+        <div class="app-card" id="endpoints">
+            <h2><i class="fas fa-plug" aria-hidden="true"></i> <span data-i18n="apiDocs.endpointsTitle">Endpoints</span></h2>
+
+            <h3><span class="method-badge method-post">POST</span> <span class="endpoint-path">/api/v1/audit</span></h3>
+            <p data-i18n="apiDocs.endpointAuditDesc">Run a Power BI model audit. Upload TMDL files as multipart form data.</p>
+
+            <table class="param-table">
+                <thead><tr><th data-i18n="apiDocs.paramParameter">Parameter</th><th data-i18n="apiDocs.paramType">Type</th><th data-i18n="apiDocs.paramRequired">Required</th><th data-i18n="apiDocs.paramDescription">Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code class="inline">files</code></td><td>file</td><td>Yes</td><td data-i18n="apiDocs.paramFilesDesc">One or more <code class="inline">.tmdl</code> files (multipart)</td></tr>
+                    <tr><td><code class="inline">format</code></td><td>string</td><td>No</td><td data-i18n="apiDocs.paramFormatDesc"><code class="inline">json</code> (default), <code class="inline">sarif</code>, or <code class="inline">html</code></td></tr>
+                    <tr><td><code class="inline">profile_id</code></td><td>string</td><td>No</td><td data-i18n="apiDocs.paramProfileDesc">Audit profile UUID. Uses default profile if omitted.</td></tr>
+                    <tr><td><code class="inline">model_name</code></td><td>string</td><td>No</td><td data-i18n="apiDocs.paramModelNameDesc">Display name for the model in the report.</td></tr>
+                </tbody>
+            </table>
+
+            <h3><span class="method-badge method-get">GET</span> <span class="endpoint-path">/api/v1/health</span></h3>
+            <p data-i18n="apiDocs.endpointHealthDesc">Health check (no auth required). Returns API version and status.</p>
+<pre class="code-block">{"status": "ok", "version": "1.0.0", "api": "v1"}</pre>
+        </div>
+
+        <!-- Formats -->
+        <div class="app-card" id="formats">
+            <h2><i class="fas fa-file-code" aria-hidden="true"></i> <span data-i18n="apiDocs.formatsTitle">Response Formats</span></h2>
+
+            <h3 data-i18n="apiDocs.formatsJsonTitle">JSON (default)</h3>
+            <p data-i18n="apiDocs.formatsJsonDesc">Structured audit results with scores, violations, and quality gate results.</p>
+<pre class="code-block">{
+  "model_name": "Contoso Sales",
+  "score": { "overall": 82, "grade": "B", "naming": 90, "dax": 75, "relationships": 85, "governance": 78 },
+  "violation_counts": { "total": 12, "critical": 0, "high": 3, "medium": 5, "low": 4 },
+  "quality_gate": { "passed": true, "rules": [...] },
+  "violations": [...]
+}</pre>
+
+            <h3 data-i18n="apiDocs.formatsSarifTitle">SARIF</h3>
+            <p data-i18n="apiDocs.formatsSarifDesc">Static Analysis Results Interchange Format (v2.1.0). Upload to GitHub Code Scanning or Azure DevOps.</p>
+<pre class="code-block">curl -X POST .../api/v1/audit \
+  -H "Authorization: Bearer <YOUR_API_KEY>" \
+  -F "files=@model.tmdl" \
+  -F "format=sarif" \
+  -o results.sarif</pre>
+
+            <h3 data-i18n="apiDocs.formatsHtmlTitle">HTML</h3>
+            <p data-i18n="apiDocs.formatsHtmlDesc">Full interactive audit report (same as web UI). Save as artifact for team review.</p>
+<pre class="code-block">curl -X POST .../api/v1/audit \
+  -H "Authorization: Bearer <YOUR_API_KEY>" \
+  -F "files=@model.tmdl" \
+  -F "format=html" \
+  -o report.html</pre>
+        </div>
+
+        <!-- Quality Gate -->
+        <div class="app-card" id="quality-gate">
+            <h2><i class="fas fa-traffic-light" aria-hidden="true"></i> <span data-i18n="apiDocs.qualityGateTitle">Quality Gate</span></h2>
+            <p data-i18n="apiDocs.qualityGateIntro">Quality gates enforce pass/fail thresholds for your CI/CD pipeline. Configure them in <a href="/settings">Settings</a>.</p>
+            <p data-i18n="apiDocs.qualityGateResponseIntro">When configured, the JSON response includes:</p>
+<pre class="code-block">"quality_gate": {
+  "passed": false,
+  "rules": [
+    { "check": "min_overall_score", "threshold": 75, "actual": 62, "passed": false },
+    { "check": "max_critical_violations", "threshold": 0, "actual": 0, "passed": true }
+  ]
+}</pre>
+            <p data-i18n="apiDocs.qualityGateRulesIntro">Available rules:</p>
+            <ul>
+                <li data-i18n="apiDocs.qualityGateRuleMinScore"><strong>min_overall_score</strong> — Minimum overall audit score (0-100)</li>
+                <li data-i18n="apiDocs.qualityGateRuleMaxCritical"><strong>max_critical_violations</strong> — Maximum allowed critical violations</li>
+                <li data-i18n="apiDocs.qualityGateRuleMaxHigh"><strong>max_high_violations</strong> — Maximum allowed high-severity violations</li>
+            </ul>
+        </div>
+
+        <!-- Rate Limits -->
+        <div class="app-card" id="rate-limits">
+            <h2><i class="fas fa-gauge-high" aria-hidden="true"></i> <span data-i18n="apiDocs.rateLimitsTitle">Rate Limits</span></h2>
+            <table class="param-table">
+                <thead><tr><th data-i18n="apiDocs.rateLimitsPlan">Plan</th><th data-i18n="apiDocs.rateLimitsAuditEndpoint">Audit Endpoint</th><th data-i18n="apiDocs.rateLimitsMonthlyAudits">Monthly Audits</th></tr></thead>
+                <tbody>
+                    <tr><td>Pro</td><td data-i18n="apiDocs.rateLimitsProAudit">50 requests/hour</td><td data-i18n="apiDocs.rateLimitsProMonthly">500</td></tr>
+                    <tr><td>Enterprise</td><td data-i18n="apiDocs.rateLimitsEnterpriseAudit">200 requests/hour</td><td data-i18n="apiDocs.rateLimitsEnterpriseMonthly">Unlimited</td></tr>
+                </tbody>
+            </table>
+            <p data-i18n="apiDocs.rateLimitsHeaderInfo">Rate limit headers are included in responses: <code class="inline">X-RateLimit-Limit</code>, <code class="inline">X-RateLimit-Remaining</code>, <code class="inline">X-RateLimit-Reset</code>.</p>
+        </div>
+
+        <!-- Pipeline Generator -->
+        <div class="app-card pipeline-generator" id="examples">
+            <div class="pipeline-header">
+                <h2><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> <span data-i18n="apiDocs.pipelineTitle">Pipeline Generator</span></h2>
+                <span class="pipeline-live-badge"><i class="fas fa-circle" aria-hidden="true"></i> <span data-i18n="apiDocs.pipelineLive">Live</span></span>
+            </div>
+            <p class="card-desc" data-i18n="apiDocs.pipelineDesc">Set your CI/CD parameters below. The YAML output updates as you type.</p>
+
+            <div class="pipeline-config">
+                <div class="pipeline-config-grid">
+                    <div class="config-field">
+                        <label for="cfg-model-name">
+                            <span data-i18n="apiDocs.pipelineModelName">Model Name</span>
+                            <span class="config-tooltip-wrapper">
+                                <i class="fas fa-circle-info config-info-icon" aria-hidden="true"></i>
+                                <span class="config-tooltip" data-i18n="apiDocs.pipelineModelNameTooltip">Display name for the Power BI model in the audit report.</span>
+                            </span>
+                        </label>
+                        <input type="text" id="cfg-model-name" value="My Model" placeholder="My Model">
+                    </div>
+                    <div class="config-field">
+                        <label for="cfg-format">
+                            <span data-i18n="apiDocs.pipelineOutputFormat">Output Format</span>
+                            <span class="config-tooltip-wrapper">
+                                <i class="fas fa-circle-info config-info-icon" aria-hidden="true"></i>
+                                <span class="config-tooltip" data-i18n="apiDocs.pipelineOutputFormatTooltip">json for CI parsing, sarif for IDE/PR integration, html for visual reports.</span>
+                            </span>
+                        </label>
+                        <select id="cfg-format">
+                            <option value="json" selected>json</option>
+                            <option value="sarif">sarif</option>
+                            <option value="html">html</option>
+                        </select>
+                    </div>
+                    <div class="config-field config-field-inline">
+                        <input type="checkbox" id="cfg-fail-gate" class="config-checkbox" checked>
+                        <label for="cfg-fail-gate">
+                            <span data-i18n="apiDocs.pipelineFailOnGate">Fail on Quality Gate</span>
+                            <span class="config-tooltip-wrapper">
+                                <i class="fas fa-circle-info config-info-icon" aria-hidden="true"></i>
+                                <span class="config-tooltip" data-i18n="apiDocs.pipelineFailOnGateTooltip">If enabled, pipeline fails when score falls below the minimum threshold (60).</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pipeline-tabs" role="tablist" aria-label="Pipeline platforms">
+                <button class="pipeline-tab" role="tab" aria-selected="true" aria-controls="panel-azure" id="tab-azure" tabindex="0"><i class="fab fa-microsoft" aria-hidden="true"></i> <span data-i18n="apiDocs.pipelineTabAzure">Azure DevOps</span></button>
+                <button class="pipeline-tab" role="tab" aria-selected="false" aria-controls="panel-github" id="tab-github" tabindex="-1"><i class="fab fa-github" aria-hidden="true"></i> <span data-i18n="apiDocs.pipelineTabGithub">GitHub Actions</span></button>
+                <button class="pipeline-tab" role="tab" aria-selected="false" aria-controls="panel-gitlab" id="tab-gitlab" tabindex="-1"><i class="fab fa-gitlab" aria-hidden="true"></i> <span data-i18n="apiDocs.pipelineTabGitlab">GitLab CI</span></button>
+                <button class="pipeline-tab" role="tab" aria-selected="false" aria-controls="panel-curl" id="tab-curl" tabindex="-1"><i class="fas fa-terminal" aria-hidden="true"></i> <span data-i18n="apiDocs.pipelineTabCurl">curl</span></button>
+            </div>
+
+            <div class="pipeline-panel active" role="tabpanel" id="panel-azure" aria-labelledby="tab-azure">
+<pre class="code-block"></pre>
+            </div>
+
+            <div class="pipeline-panel" role="tabpanel" id="panel-github" aria-labelledby="tab-github">
+<pre class="code-block"></pre>
+            </div>
+
+            <div class="pipeline-panel" role="tabpanel" id="panel-gitlab" aria-labelledby="tab-gitlab">
+<pre class="code-block"></pre>
+            </div>
+
+            <div class="pipeline-panel" role="tabpanel" id="panel-curl" aria-labelledby="tab-curl">
+<pre class="code-block"></pre>
+            </div>
+        </div>
+
+        <!-- Error Codes -->
+        <div class="app-card" id="errors">
+            <h2><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <span data-i18n="apiDocs.errorsTitle">Error Codes</span></h2>
+            <table class="param-table">
+                <thead><tr><th data-i18n="apiDocs.errorsCode">Code</th><th data-i18n="apiDocs.errorsMeaning">Meaning</th><th data-i18n="apiDocs.errorsResolution">Resolution</th></tr></thead>
+                <tbody class="error-row">
+                    <tr><td>400</td><td data-i18n="apiDocs.error400Meaning">Bad Request</td><td data-i18n="apiDocs.error400Resolution">Check that you're uploading valid .tmdl files</td></tr>
+                    <tr><td>401</td><td data-i18n="apiDocs.error401Meaning">Unauthorized</td><td data-i18n="apiDocs.error401Resolution">Verify your API key is valid and not revoked</td></tr>
+                    <tr><td>403</td><td data-i18n="apiDocs.error403Meaning">Forbidden</td><td data-i18n="apiDocs.error403Resolution">API access requires Pro or Enterprise plan</td></tr>
+                    <tr><td>413</td><td data-i18n="apiDocs.error413Meaning">Payload Too Large</td><td data-i18n="apiDocs.error413Resolution">Reduce file count or size (max 50MB total)</td></tr>
+                    <tr><td>429</td><td data-i18n="apiDocs.error429Meaning">Rate Limited</td><td data-i18n="apiDocs.error429Resolution">Wait and retry. Check X-RateLimit-Reset header</td></tr>
+                    <tr><td>500</td><td data-i18n="apiDocs.error500Meaning">Server Error</td><td data-i18n="apiDocs.error500Resolution">Retry later. Contact support if persistent</td></tr>
+                </tbody>
+            </table>
+
+            <h3 data-i18n="apiDocs.errorsResponseFormat">Error Response Format</h3>
+            <p data-i18n="apiDocs.errorsResponseDesc">All errors return a JSON object with a <code class="inline">detail</code> field:</p>
+<pre class="code-block">{
+  "detail": "Invalid or revoked API key"
+}</pre>
+        </div>
+    </section>
+
+    <script nonce="{{ csp_nonce }}" src="/static/js/pipeline-generator.js"></script>
+    <script nonce="{{ csp_nonce }}">
+    document.querySelectorAll('pre.code-block').forEach(function(block) {
+        var btn = document.createElement('button');
+        btn.className = 'code-copy-btn';
+        btn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+        btn.addEventListener('click', function() {
+            navigator.clipboard.writeText(block.textContent).then(function() {
+                btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                setTimeout(function() { btn.innerHTML = '<i class="fas fa-copy"></i> Copy'; }, 2000);
+            });
+        });
+        block.appendChild(btn);
+    });
+    </script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var hamburger = document.getElementById('navHamburger');
+    var navLinks = document.getElementById('navLinks');
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('mobile-open');
+            hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+        });
+        navLinks.querySelectorAll('a').forEach(function(link) {
+            link.addEventListener('click', function() {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('mobile-open');
+                hamburger.setAttribute('aria-expanded', 'false');
+            });
+        });
+    }
+})();
+    </script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var sel = document.getElementById('langSelector');
+    if (!sel) return;
+    sel.querySelectorAll('.lang-option').forEach(function(opt) {
+        opt.addEventListener('click', function() {
+            setLanguage(this.getAttribute('data-lang'));
+        });
+    });
+})();
+    </script>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand">PBI Score</a>
+                    <span class="footer-copy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing">Pricing</a>
+                    <a href="/terms">Terms</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="mailto:support@pbiscore.com">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

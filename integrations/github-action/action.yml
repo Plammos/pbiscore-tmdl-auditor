@@ -1,0 +1,39 @@
+name: 'PBI Score Audit'
+description: 'Audit Power BI model quality via PBIScore API'
+branding:
+  icon: 'check-circle'
+  color: 'blue'
+
+inputs:
+  api-key:
+    description: 'PBIScore API key (sk_live_...)'
+    required: true
+  path:
+    description: 'Path to TMDL definition folder'
+    required: false
+    default: '.'
+  profile-id:
+    description: 'Audit profile ID (optional)'
+    required: false
+  fail-on-gate:
+    description: 'Fail the workflow if quality gate fails'
+    required: false
+    default: 'true'
+  api-url:
+    description: 'PBIScore API URL'
+    required: false
+    default: 'https://pbiscore.com'
+
+outputs:
+  score:
+    description: 'Overall audit score (0-100)'
+  grade:
+    description: 'Audit grade (A-F)'
+  passed:
+    description: 'Whether quality gate passed (true/false)'
+  report-path:
+    description: 'Path to HTML report artifact'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

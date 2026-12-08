@@ -1,0 +1,41 @@
+table Product
+	lineageTag: 22222222-0000-0000-0000-000000000001
+
+	column cd_ProductId
+		dataType: int64
+		formatString: 0
+		lineageTag: 22222222-0000-0000-0000-000000000011
+		summarizeBy: none
+		sourceColumn: cd_ProductId
+
+	column nm_Product
+		dataType: string
+		lineageTag: 22222222-0000-0000-0000-000000000012
+		summarizeBy: none
+		sourceColumn: nm_Product
+
+	column ds_Category
+		dataType: string
+		lineageTag: 22222222-0000-0000-0000-000000000013
+		summarizeBy: none
+		sourceColumn: ds_Category
+
+	column Color
+		dataType: string
+		lineageTag: 22222222-0000-0000-0000-000000000014
+		summarizeBy: none
+		sourceColumn: Color
+
+	/// Number of distinct products in the current filter context.
+	measure 'Product Count' = DISTINCTCOUNT(Product[cd_ProductId])
+		formatString: 0
+		displayFolder: Product
+		lineageTag: 22222222-0000-0000-0000-000000000021
+
+	partition Product = m
+		mode: import
+		source =
+			let
+				Source = #"Source"
+			in
+				Source

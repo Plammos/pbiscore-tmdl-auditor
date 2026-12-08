@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0B1120">
+    <title>PBI Score — Power BI Model Quality Audit</title>
+    <meta name="description"
+        content="Power BI governance platform — automated quality gates that catch DAX issues, naming violations, and relationship anti-patterns before they reach your dashboards.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="PBI Score — Power BI Model Quality Audit">
+    <meta property="og:description" content="Automated quality checks for Power BI models. Upload your TMDL to detect DAX issues, performance risks, broken relationships, and governance problems.">
+    <meta property="og:image" content="https://pbiscore.com/static/images/LogoSemFundo.png">
+    <meta property="og:url" content="https://pbiscore.com/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="PBI Score — Power BI Model Quality Audit">
+    <meta name="twitter:description" content="Automated quality checks for Power BI models.">
+    <meta name="twitter:image" content="https://pbiscore.com/static/images/LogoSemFundo.png">
+    <link rel="canonical" href="https://pbiscore.com/">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <link rel="icon" href="/static/images/LogoSemFundo.webp" type="image/webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preload" href="/static/images/HeroBackground.webp" as="image" type="image/webp">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <script defer src="/static/js/i18n.js"></script>
+    <link rel="stylesheet" href="/static/css/landing.css?v=1.0">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "PBI Score",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "description": "Automated quality gates for Power BI models — catch DAX issues, naming violations, and relationship anti-patterns before they reach your dashboards.",
+        "url": "https://pbiscore.com",
+        "image": "https://pbiscore.com/static/images/LogoSemFundo.png",
+        "offers": {
+            "@type": "AggregateOffer",
+            "priceCurrency": "USD",
+            "lowPrice": "0",
+            "offerCount": "3"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "PBI Score",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "https://pbiscore.com/static/images/LogoSemFundo.png"
+            }
+        }
+    }
+    </script>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+    <noscript>
+        <div style="padding:2rem;text-align:center;font-family:system-ui;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;">
+            This site requires JavaScript to function. Please enable JavaScript in your browser settings.
+        </div>
+    </noscript>
+    <!-- Scroll Progress -->
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <!-- ═══════ NAVBAR ═══════ -->
+    <nav class="navbar" id="navbar" aria-label="Main navigation">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        {% if user %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community"><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="#features"><span class="nav-text" data-i18n="nav.whyAudit">Why Audit</span></a></li>
+            <li><a href="#how"><span class="nav-text" data-i18n="nav.howItWorks">How It Works</span></a></li>
+            <li><a href="/pricing"><span class="nav-text" data-i18n="nav.pricing">Pricing</span></a></li>
+            <li><a href="/auth/login"><span class="nav-text" data-i18n="nav.signIn">Sign In</span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <a href="/community" class="navbar-standalone-link"><i class="fas fa-comments" aria-hidden="true"></i> <span data-i18n="nav.community">Community</span></a>
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <a href="/auth/register" class="btn-cta-nav"><i class="fas fa-chart-column" aria-hidden="true"></i> <span data-i18n="nav.startFreeAudit">Start Free Audit</span></a>
+        </div>
+        {% endif %}
+    </nav>
+
+    <!-- ═══════ HERO ═══════ -->
+    <section class="hero hero-centralized" id="main-content">
+        <div class="hero-overlay"></div>
+        <div class="hero-inner container">
+            <!-- Text content -->
+            <div class="hero-content">
+
+                <h1 class="hero-title" data-i18n="landing.heroTitle">
+                    Stop Shipping Broken<br>
+                    Power BI <span class="highlight">Models</span>
+                </h1>
+                <p class="hero-subtitle" data-i18n="landing.heroSubtitle">
+                    Automated quality gates that catch DAX issues, naming violations, and relationship anti-patterns before they reach your dashboards.
+                </p>
+                <div class="hero-cta">
+                    {% if user %}
+                    <a href="/audit" class="btn btn-primary btn-lg btn-glow">
+                        <i class="fas fa-chart-column" aria-hidden="true"></i> <span data-i18n="landing.heroCtaLoggedIn">RUN AN AUDIT</span>
+                    </a>
+                    <p class="cta-inline-micro" data-i18n="landing.heroMicroLoggedIn">Runs in seconds • Metadata only</p>
+                    {% else %}
+                    <a href="/auth/register" class="btn btn-primary btn-lg btn-glow">
+                        <i class="fas fa-rocket" aria-hidden="true"></i> <span data-i18n="landing.heroCtaLoggedOut">AUDIT YOUR MODEL FREE</span>
+                    </a>
+                    <p class="cta-inline-micro" data-i18n="landing.heroMicroLoggedOut">Start free • No credit card required</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ═══════ PRODUCT AUTHORITY STRIP ═══════ -->
+    <section class="product-authority-strip">
+        <div class="container">
+            <div class="authority-items">
+                <div class="authority-item" role="text" aria-label="40+ Audit Rules">
+                    <span class="authority-number" data-i18n="landing.authorityRules" aria-hidden="true">40+</span>
+                    <span class="authority-label" data-i18n="landing.authorityRulesLabel" aria-hidden="true">Audit Rules</span>
+                </div>
+                <div class="authority-item" role="text" aria-label="4 Quality Dimensions">
+                    <span class="authority-number" data-i18n="landing.authorityDimensions" aria-hidden="true">4</span>
+                    <span class="authority-label" data-i18n="landing.authorityDimensionsLabel" aria-hidden="true">Quality Dimensions</span>
+                </div>
+                <div class="authority-item" role="text" aria-label="Less than 30 seconds Full Analysis">
+                    <span class="authority-number" data-i18n="landing.authoritySpeed" aria-hidden="true">&lt;30s</span>
+                    <span class="authority-label" data-i18n="landing.authoritySpeedLabel" aria-hidden="true">Full Analysis</span>
+                </div>
+                <div class="authority-item" role="text" aria-label="CI/CD Pipeline Ready">
+                    <span class="authority-number" aria-hidden="true"><i class="fas fa-check" aria-hidden="true"></i></span>
+                    <span class="authority-label" data-i18n="landing.authorityCiCd" aria-hidden="true">CI/CD Pipeline Ready</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ THE COST OF UNAUDITED MODELS ═══════ -->
+    <section class="section section-cost" id="features">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-tag"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> <span data-i18n="landing.costSectionTag">Sound familiar?</span></span>
+                <h2 data-i18n="landing.costTitle">The cost of <span class="text-gradient">unaudited</span> models</h2>
+                <p data-i18n="landing.costSubtitle">Every unaudited model is a risk. Here's what quality gates eliminate.</p>
+            </div>
+
+            <div class="cost-grid">
+                <!-- Card 1: -73% production incidents -->
+                <div class="cost-card cost-card--incidents reveal">
+                    <div class="cost-metric">
+                        <div class="cost-metric-float">
+                            <span class="cost-metric-number" data-count-to="73" data-prefix="-" data-suffix="%" data-i18n="landing.costIncidentsMetric">-73%</span>
+                            <span class="cost-metric-label" data-i18n="landing.costIncidentsLabel">production incidents</span>
+                        </div>
+                    </div>
+                    <p class="cost-pain-text" data-i18n="landing.costIncidentsText">Broken relationships, circular dependencies, and untested DAX silently corrupt dashboards after deployment.</p>
+                    <div class="cost-footer">
+                        <span class="cost-dimension" data-i18n="landing.costIncidentsDimension">DAX + Relationships</span>
+                        <div class="cost-pain-icon"><i class="fas fa-bug" aria-hidden="true"></i></div>
+                    </div>
+                </div>
+
+                <!-- Card 2: 40+ rules enforced -->
+                <div class="cost-card cost-card--naming reveal">
+                    <div class="cost-metric">
+                        <div class="cost-metric-float">
+                            <span class="cost-metric-number" data-i18n="landing.costNamingMetric">40+</span>
+                            <span class="cost-metric-label" data-i18n="landing.costNamingLabel">rules enforced</span>
+                        </div>
+                    </div>
+                    <p class="cost-pain-text" data-i18n="landing.costNamingText">Every developer names columns differently. Without enforced conventions, models become unmaintainable fast.</p>
+                    <div class="cost-footer">
+                        <span class="cost-dimension" data-i18n="landing.costNamingDimension">Nomenclature</span>
+                        <div class="cost-pain-icon"><i class="fas fa-tags" aria-hidden="true"></i></div>
+                    </div>
+                </div>
+
+                <!-- Card 3: -70% mean time to fix -->
+                <div class="cost-card cost-card--reviews reveal">
+                    <div class="cost-metric">
+                        <div class="cost-metric-float">
+                            <span class="cost-metric-number" data-count-to="70" data-prefix="-" data-suffix="%" data-i18n="landing.costReviewsMetric">-70%</span>
+                            <span class="cost-metric-label" data-i18n="landing.costReviewsLabel">mean time to fix</span>
+                        </div>
+                    </div>
+                    <p class="cost-pain-text" data-i18n="landing.costReviewsText">Senior BI developers waste hours manually reviewing models for the same recurring issues. Automate and free your team.</p>
+                    <div class="cost-footer">
+                        <span class="cost-dimension" data-i18n="landing.costReviewsDimension">Governance</span>
+                        <div class="cost-pain-icon"><i class="fas fa-clock" aria-hidden="true"></i></div>
+                    </div>
+                </div>
+
+                <!-- Card 4: 46.7x faster load time -->
+                <div class="cost-card cost-card--perf reveal">
+                    <div class="cost-metric">
+                        <div class="cost-metric-float">
+                            <span class="cost-metric-number" data-i18n="landing.costPerfMetric">46.7x</span>
+                            <span class="cost-metric-label" data-i18n="landing.costPerfLabel">faster load time</span>
+                        </div>
+                    </div>
+                    <p class="cost-pain-text" data-i18n="landing.costPerfText">Unoptimized DAX and oversized models cause 40s+ load times and burn through your Premium Capacity budget.</p>
+                    <div class="cost-footer">
+                        <span class="cost-dimension" data-i18n="landing.costPerfDimension">Performance</span>
+                        <div class="cost-pain-icon"><i class="fas fa-gauge-high" aria-hidden="true"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ HOW IT WORKS ═══════ -->
+    <section class="section section-alt" id="how">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-tag"><i class="fas fa-route" aria-hidden="true"></i> <span data-i18n="landing.howSectionTag">How It Works</span></span>
+                <h2 data-i18n="landing.howTitle">Audit your Power BI model <span class="text-gradient">in 3 steps</span></h2>
+            </div>
+
+            <div class="how-pipeline-holo" role="img"
+                aria-label="Three-step pipeline: Upload your PBIP files, automated analysis scans your model, and get an interactive results report with quality scores."
+                data-i18n-aria-label="landing.howAriaLabel">
+
+                <div class="holo-scene">
+                    <div class="holo-stage">
+                        <!-- Horizontal Glowing Connector Line -->
+                        <div class="holo-track-line"></div>
+
+                        <!-- Zone 1: Upload (Left) -->
+                        <div class="holo-zone zone-left">
+                            <div class="holo-zone-label" data-i18n="landing.howStep1">01 Upload</div>
+                            <div class="holo-drop-box">
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Zone 2: The Holographic Tunnel (Center) -->
+                        <div class="holo-zone-tunnel">
+                            <div class="holo-zone-label" data-i18n="landing.howStep2">02 Analyze</div>
+                            <div class="holo-tunnel-rings">
+                                <div class="holo-ring"></div>
+                                <div class="holo-ring"></div>
+                                <div class="holo-ring"></div>
+                                <div class="holo-ring"></div>
+                                <div class="holo-ring"></div>
+                            </div>
+                            <div class="holo-scan-laser-vertical"></div>
+                        </div>
+
+                        <!-- Zone 3: Results (Right) -->
+                        <div class="holo-zone zone-right">
+                            <div class="holo-zone-label" data-i18n="landing.howStep3">03 Results</div>
+                            <!-- The final report card where the document transforms into -->
+                            <div class="holo-report-anchor"></div>
+                        </div>
+
+                        <!-- The Traveling Documents (Infinite Loop) -->
+                        <!-- Document 1 -->
+                        <div class="holo-traveler t-1">
+                            <div class="traveler-doc">
+                                <div class="t-corner"></div>
+                                <div class="t-line"></div>
+                                <div class="t-line short"></div>
+                                <div class="t-line"></div>
+                                <div class="t-dim-label"><i class="fas fa-font" aria-hidden="true"></i> <span data-i18n="landing.howNomenclature">Nomenclature</span></div>
+                            </div>
+                            <div class="traveler-report">
+                                <div class="r-hdr" data-i18n="landing.howQualityReport">Quality Report</div>
+                                <div class="r-score">98</div>
+                                <div class="r-bars">
+                                    <div class="r-bar" style="--w: 91%; --c: #10B981;"></div>
+                                    <div class="r-bar" style="--w: 88%; --c: #3b82f6;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Document 2 -->
+                        <div class="holo-traveler t-2">
+                            <div class="traveler-doc">
+                                <div class="t-corner"></div>
+                                <div class="t-line"></div>
+                                <div class="t-line short"></div>
+                                <div class="t-line"></div>
+                                <div class="t-dim-label"><i class="fas fa-square-root-variable" aria-hidden="true"></i> <span data-i18n="landing.howDaxQuality">DAX Quality</span></div>
+                            </div>
+                            <div class="traveler-report">
+                                <div class="r-hdr" data-i18n="landing.howQualityReport">Quality Report</div>
+                                <div class="r-score">85</div>
+                                <div class="r-bars">
+                                    <div class="r-bar" style="--w: 85%; --c: #10B981;"></div>
+                                    <div class="r-bar" style="--w: 60%; --c: #F59E0B;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Document 3 -->
+                        <div class="holo-traveler t-3">
+                            <div class="traveler-doc">
+                                <div class="t-corner"></div>
+                                <div class="t-line"></div>
+                                <div class="t-line short"></div>
+                                <div class="t-line"></div>
+                                <div class="t-dim-label"><i class="fas fa-project-diagram" aria-hidden="true"></i> <span data-i18n="landing.howRelationships">Relationships</span></div>
+                            </div>
+                            <div class="traveler-report">
+                                <div class="r-hdr" data-i18n="landing.howQualityReport">Quality Report</div>
+                                <div class="r-score">92</div>
+                                <div class="r-bars">
+                                    <div class="r-bar" style="--w: 95%; --c: #10B981;"></div>
+                                    <div class="r-bar" style="--w: 80%; --c: #3b82f6;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Document 4: Governance -->
+                        <div class="holo-traveler t-4">
+                            <div class="traveler-doc">
+                                <div class="t-corner"></div>
+                                <div class="t-line"></div>
+                                <div class="t-line short"></div>
+                                <div class="t-line"></div>
+                                <div class="t-dim-label"><i class="fas fa-shield-halved" aria-hidden="true"></i> <span data-i18n="landing.howGovernance">Governance</span></div>
+                            </div>
+                            <div class="traveler-report">
+                                <div class="r-hdr" data-i18n="landing.howQualityReport">Quality Report</div>
+                                <div class="r-score">76</div>
+                                <div class="r-bars">
+                                    <div class="r-bar" style="--w: 78%; --c: #34d399;"></div>
+                                    <div class="r-bar" style="--w: 65%; --c: #F59E0B;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div><!-- /.how-pipeline-holo -->
+        </div>
+    </section>
+
+
+
+    <!-- ═══════ ENTERPRISE GOVERNANCE ═══════ -->
+    <section class="section" id="governance">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-tag"><i class="fas fa-building" aria-hidden="true"></i> <span data-i18n="landing.govSectionTag">Enterprise Ready</span></span>
+                <h2 data-i18n="landing.govTitle">Built for <span class="text-gradient">governance at scale</span></h2>
+                <p data-i18n="landing.govSubtitle">Features that enterprise BI teams need to standardize quality across the organization.</p>
+            </div>
+            <div class="governance-grid">
+                <div class="governance-card reveal">
+                    <div class="governance-icon"><i class="fas fa-code-branch" aria-hidden="true"></i></div>
+                    <h3 data-i18n="landing.govCiCdTitle">CI/CD Quality Gates</h3>
+                    <p data-i18n="landing.govCiCdDesc">Block deployments that fail quality thresholds. Integrate with Azure DevOps, GitHub Actions, or any pipeline via API.</p>
+                </div>
+                <div class="governance-card reveal">
+                    <div class="governance-icon"><i class="fas fa-sliders" aria-hidden="true"></i></div>
+                    <h3 data-i18n="landing.govProfilesTitle">Custom Audit Profiles</h3>
+                    <p data-i18n="landing.govProfilesDesc">Define different quality standards per team, project, or model type. Enforce naming conventions and DAX patterns that match your org.</p>
+                </div>
+                <div class="governance-card reveal">
+                    <div class="governance-icon"><i class="fas fa-file-code" aria-hidden="true"></i></div>
+                    <h3 data-i18n="landing.govSarifTitle">SARIF Export</h3>
+                    <p data-i18n="landing.govSarifDesc">Export audit results in SARIF format for integration with GitHub Advanced Security, Azure DevOps, and other code analysis tools.</p>
+                </div>
+                <div class="governance-card reveal">
+                    <div class="governance-icon"><i class="fas fa-chart-bar" aria-hidden="true"></i></div>
+                    <h3 data-i18n="landing.govReportsTitle">Interactive Reports</h3>
+                    <p data-i18n="landing.govReportsDesc">Rich HTML reports with drill-down by dimension, severity filtering, and actionable fix suggestions for every violation found.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ SECURITY STRIP ═══════ -->
+    <section class="security-strip" id="security">
+        <div class="container">
+            <div class="strip-items">
+                <div class="strip-item">
+                    <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                    <span data-i18n="landing.securityDataProcessed">Your data is processed in memory and never stored</span>
+                </div>
+                <div class="strip-item">
+                    <i class="fas fa-memory" aria-hidden="true"></i>
+                    <span data-i18n="landing.securityMetadataOnly">Metadata-only analysis</span>
+                </div>
+                <div class="strip-item">
+                    <i class="fas fa-lock" aria-hidden="true"></i>
+                    <span data-i18n="landing.securityEncrypted">Encrypted in transit</span>
+                </div>
+                <div class="strip-item">
+                    <i class="fas fa-eye-slash" aria-hidden="true"></i>
+                    <span data-i18n="landing.securityNoTracking">No Tracking</span>
+                </div>
+                <div class="strip-item">
+                    <i class="fas fa-trash-can" aria-hidden="true"></i>
+                    <span data-i18n="landing.securityFilesDeleted">Files deleted after processing</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ CTA BAND ═══════ -->
+    <section class="cta-band">
+        <div class="container reveal">
+            <h2 data-i18n="landing.ctaTitle">Your Power BI models deserve a <span class="text-gradient">quality gate</span></h2>
+            <p data-i18n="landing.ctaSubtitle">Upload your PBIP and receive your quality score in seconds.</p>
+            {% if user %}
+            <a href="/audit" class="btn btn-primary btn-lg">
+                <i class="fas fa-chart-column" aria-hidden="true"></i> <span data-i18n="landing.ctaRunAudit">Run an Audit</span>
+            </a>
+            {% else %}
+            <a href="/auth/register" class="btn btn-primary btn-lg">
+                <i class="fas fa-rocket" aria-hidden="true"></i> <span data-i18n="landing.ctaAuditFree">Audit Your Model Free</span>
+            </a>
+            {% endif %}
+            <p class="cta-microcopy" data-i18n="landing.ctaMicrocopy">Metadata only • Interactive HTML Report</p>
+        </div>
+    </section>
+
+    <!-- ═══════ FOOTER ═══════ -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand" data-i18n="common.brandName">PBI Score</a>
+                    <span class="footer-copy" data-i18n="common.footerCopy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing" data-i18n="common.pricingLink">Pricing</a>
+                    <a href="/terms" data-i18n="common.termsLink">Terms</a>
+                    <a href="/privacy" data-i18n="common.privacyLink">Privacy</a>
+                    <a href="mailto:support@pbiscore.com" data-i18n="common.contactLink">Contact</a>
+                </div>
+                <p class="footer-privacy"><i class="fas fa-shield-halved" aria-hidden="true"></i> <span data-i18n="common.footerPrivacy">Your data is processed in memory and never stored.</span></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ═══════ SCRIPTS ═══════ -->
+    <script nonce="{{ csp_nonce }}" src="/static/js/animations.js?v=3.0"></script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var hamburger = document.getElementById('navHamburger');
+    var navLinks = document.getElementById('navLinks');
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('mobile-open');
+            hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+        });
+        navLinks.querySelectorAll('a').forEach(function(link) {
+            link.addEventListener('click', function() {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('mobile-open');
+                hamburger.setAttribute('aria-expanded', 'false');
+            });
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && navLinks.classList.contains('mobile-open')) {
+                navLinks.classList.remove('mobile-open');
+                hamburger.classList.remove('active');
+                hamburger.setAttribute('aria-expanded', 'false');
+                hamburger.focus();
+            }
+        });
+    }
+})();
+    </script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var sel = document.getElementById('langSelector');
+    if (!sel) return;
+    sel.querySelectorAll('.lang-option').forEach(function(opt) {
+        opt.addEventListener('click', function() {
+            setLanguage(this.getAttribute('data-lang'));
+        });
+    });
+})();
+    </script>
+</body>
+
+</html>

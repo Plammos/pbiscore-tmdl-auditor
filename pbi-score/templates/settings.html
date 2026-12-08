@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>Settings — PBI Score</title>
+    <meta name="description" content="Customize your Power BI audit configuration.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <link rel="stylesheet" href="/static/css/inner-pages.css?v=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <link rel="stylesheet" href="/static/css/settings.css?v=1.0">
+    <script src="/static/js/i18n.js"></script>
+</head>
+
+<body>
+<noscript>
+    <div style="padding:2rem;text-align:center;font-family:system-ui;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;">
+        This site requires JavaScript to function. Please enable JavaScript in your browser settings.
+    </div>
+</noscript>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-light-theme" id="navbar">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" data-i18n-aria-label="nav.toggleNavigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"{{ ' class="active"' if active_page == 'analyze' else '' }}><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"{{ ' class="active"' if active_page == 'settings' else '' }}><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"{{ ' class="active"' if active_page == 'api_keys' else '' }}><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"{{ ' class="active"' if active_page == 'api_docs' else '' }}><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community"{{ ' class="active"' if active_page == 'community' else '' }}><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <!-- Settings Content -->
+    <section class="settings-section" id="main-content">
+        <div class="settings-header">
+            <h1><i class="fas fa-cog" aria-hidden="true"></i> <span data-i18n="settings.title">Audit <span class="text-gradient">Settings</span></span></h1>
+            <p data-i18n="settings.subtitle">Customize which categories to analyze and define your naming convention prefixes.</p>
+        </div>
+
+        <!-- Profile Selector -->
+        <div class="profile-bar" id="profileBar">
+            <i class="fas fa-user-cog" aria-hidden="true" style="color: var(--color-accent);"></i>
+            <select id="profileSelect" aria-label="Select audit profile" data-i18n-aria-label="settings.profileLabel"></select>
+            <div class="profile-actions">
+                <button class="btn-sm" id="btnNewProfile" title="Create new profile"><i class="fas fa-plus" aria-hidden="true"></i>
+                    <span data-i18n="settings.profileNew">New</span></button>
+                <button class="btn-sm" id="btnRename" title="Rename profile" aria-label="Rename profile" data-i18n-aria-label="settings.profileRename"><i class="fas fa-pen" aria-hidden="true"></i></button>
+                <button class="btn-sm" id="btnSetDefault" title="Set as default"><i class="fas fa-star" aria-hidden="true"></i>
+                    <span data-i18n="settings.profileSetDefault">Default</span></button>
+                <button class="btn-sm danger" id="btnDeleteProfile" title="Delete profile" aria-label="Delete profile" data-i18n-aria-label="settings.profileDelete"><i
+                        class="fas fa-trash" aria-hidden="true"></i></button>
+            </div>
+        </div>
+
+        <div class="settings-card" id="subscriptionCard">
+            <h2><i class="fas fa-credit-card" aria-hidden="true"></i> <span data-i18n="settings.subscriptionTitle">Subscription & Usage</span></h2>
+            <p class="card-desc" data-i18n="settings.subscriptionDesc">Your current plan and monthly audit usage.</p>
+            <div class="subscription-usage">
+                <span id="planBadge" style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.3rem 0.8rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius:var(--radius-full); font-size:0.85rem; font-weight:600; color: var(--color-success);">
+                    <i class="fas fa-crown" aria-hidden="true"></i> <span id="planName">Free</span>
+                </span>
+                <span id="usageText" style="font-size:0.85rem; color:var(--color-text-secondary);" data-i18n="common.loading">Loading…</span>
+            </div>
+            <div class="subscription-bar">
+                <div id="usageBar" class="subscription-bar-fill"></div>
+            </div>
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                <button class="btn-sm d-none" id="btnUpgrade"><i class="fas fa-arrow-up" aria-hidden="true"></i> <span data-i18n="settings.upgradePlan">Upgrade Plan</span></button>
+                <button class="btn-sm d-none" id="btnManageBilling"><i class="fas fa-receipt" aria-hidden="true"></i> <span data-i18n="settings.manageBilling">Manage Billing</span></button>
+                <a href="/pricing" class="btn-sm" id="btnViewPricing"><i class="fas fa-tags" aria-hidden="true"></i> <span data-i18n="settings.viewPricing">View Pricing</span></a>
+            </div>
+        </div>
+
+        <!-- Category Cards -->
+        <div class="settings-card" id="categoriesCard">
+            <h2><i class="fas fa-layer-group" aria-hidden="true"></i> <span data-i18n="settings.categoriesTitle">Audit Categories</span></h2>
+            <p class="card-desc" data-i18n="settings.categoriesDesc">Select the categories to include in your audit. Disabled categories are excluded from
+                scoring.</p>
+            <div class="category-grid" id="categoryGrid">
+
+                <div class="category-card selected" data-cat="nomenclature" id="card_nomenclature" role="checkbox" tabindex="0" aria-checked="false">
+                    <input type="checkbox" id="cat_nomenclature" checked class="d-none">
+                    <div class="card-icon"><i class="fas fa-spell-check" aria-hidden="true"></i></div>
+                    <div class="card-body">
+                        <div class="card-title"><span data-i18n="settings.catNomenclature">Nomenclature</span> <i class="fas fa-check-circle check-icon" aria-hidden="true"></i></div>
+                        <div class="card-subtitle" data-i18n="settings.catNomenclatureDesc">Column naming prefixes</div>
+                    </div>
+                </div>
+
+                <div class="category-card selected" data-cat="dax" id="card_dax" role="checkbox" tabindex="0" aria-checked="false">
+                    <input type="checkbox" id="cat_dax" checked class="d-none">
+                    <div class="card-icon"><i class="fas fa-calculator" aria-hidden="true"></i></div>
+                    <div class="card-body">
+                        <div class="card-title"><span data-i18n="settings.catDax">DAX</span> <i class="fas fa-check-circle check-icon" aria-hidden="true"></i></div>
+                        <div class="card-subtitle" data-i18n="settings.catDaxDesc">Measure quality & performance</div>
+                    </div>
+                </div>
+
+                <div class="category-card selected" data-cat="relationships" id="card_relationships" role="checkbox" tabindex="0" aria-checked="false">
+                    <input type="checkbox" id="cat_relationships" checked class="d-none">
+                    <div class="card-icon"><i class="fas fa-project-diagram" aria-hidden="true"></i></div>
+                    <div class="card-body">
+                        <div class="card-title"><span data-i18n="settings.catRelationships">Relationships</span> <i class="fas fa-check-circle check-icon" aria-hidden="true"></i></div>
+                        <div class="card-subtitle" data-i18n="settings.catRelationshipsDesc">Schema structure & integrity</div>
+                    </div>
+                </div>
+
+                <div class="category-card selected" data-cat="governance" id="card_governance" role="checkbox" tabindex="0" aria-checked="false">
+                    <input type="checkbox" id="cat_governance" checked class="d-none">
+                    <div class="card-icon"><i class="fas fa-shield-halved" aria-hidden="true"></i></div>
+                    <div class="card-body">
+                        <div class="card-title"><span data-i18n="settings.catGovernance">Governance</span> <i class="fas fa-check-circle check-icon" aria-hidden="true"></i></div>
+                        <div class="card-subtitle" data-i18n="settings.catGovernanceDesc">Documentation & security</div>
+                        <div class="dep-badge hidden" id="depBadge"><i class="fas fa-link" aria-hidden="true"></i> <span data-i18n="settings.catGovernanceDep">Requires DAX</span></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Prefix Editor -->
+        <div class="settings-card" id="prefixCard">
+            <h2><i class="fas fa-tag" aria-hidden="true"></i> <span data-i18n="settings.prefixTitle">Naming Prefixes</span></h2>
+            <p class="card-desc" data-i18n="settings.prefixDesc">Customize the prefix expected for each data type. Leave blank to use the system
+                default.</p>
+            <div class="prefix-grid" id="prefixGrid"></div>
+        </div>
+
+        <!-- Quality Gate (CI/CD) -->
+        <div class="settings-card" id="qualityGateCard">
+            <h2><i class="fas fa-traffic-light" aria-hidden="true"></i> <span data-i18n="settings.qualityGateTitle">Quality Gate</span> <span style="font-size:0.75rem; opacity:0.6;" data-i18n="settings.qualityGateCiCd">(CI/CD)</span></h2>
+            <p class="card-desc"><span data-i18n="settings.qualityGateDesc">Configure pass/fail thresholds for CI/CD pipeline audits.</span> <a href="/docs/api" style="color:var(--color-accent);" data-i18n="settings.qualityGateApiDocs">API docs</a></p>
+
+            <div style="margin-bottom: 1rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                    <input type="checkbox" id="qgEnabled" style="width:auto;">
+                    <span style="font-weight:600;" data-i18n="settings.qualityGateEnable">Enable Quality Gate</span>
+                </label>
+            </div>
+
+            <div id="qgFields" class="hidden" style="padding-left:0.5rem;">
+                <div class="qg-grid">
+                    <div>
+                        <label for="qgMinScore" class="qg-label" data-i18n="settings.qualityGateMinScore">
+                            Minimum overall score
+                        </label>
+                        <input type="number" id="qgMinScore" min="0" max="100" value="75" class="qg-input">
+                    </div>
+                    <div>
+                        <label for="qgMaxCritical" class="qg-label" data-i18n="settings.qualityGateMaxCritical">
+                            Max critical violations
+                        </label>
+                        <input type="number" id="qgMaxCritical" min="0" value="0" placeholder="0 = zero tolerance" data-i18n-placeholder="settings.qualityGateZeroTolerance" class="qg-input">
+                    </div>
+                    <div>
+                        <label for="qgMaxHigh" class="qg-label" data-i18n="settings.qualityGateMaxHigh">
+                            Max high violations
+                        </label>
+                        <input type="number" id="qgMaxHigh" min="0" placeholder="No limit" data-i18n-placeholder="settings.qualityGateNoLimit" class="qg-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export / Import -->
+        <div class="settings-card">
+            <h2><i class="fas fa-file-export" aria-hidden="true"></i> <span data-i18n="settings.exportImportTitle">Export & Import</span></h2>
+            <p class="card-desc" data-i18n="settings.exportImportDesc">Share your configuration or import from a colleague.</p>
+            <div class="export-import-bar">
+                <button class="btn-sm" id="btnExport"><i class="fas fa-download" aria-hidden="true"></i> <span data-i18n="settings.exportProfile">Export Profile</span></button>
+                <button class="btn-sm" id="btnImport"><i class="fas fa-upload" aria-hidden="true"></i> <span data-i18n="settings.importProfile">Import Profile</span></button>
+                <input type="file" id="importFileInput" accept=".json" class="d-none">
+                <button class="btn-sm" id="btnReset" style="margin-left:auto;"><i class="fas fa-rotate-left" aria-hidden="true"></i> <span data-i18n="settings.resetToDefaults">Reset
+                    to Defaults</span></button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Save Bar -->
+    <div class="save-bar" id="saveBar">
+        <button class="btn-sm" id="btnDiscard" data-i18n="settings.saveBarDiscard">Discard Changes</button>
+        <button class="btn-sm primary" id="btnSave"><i class="fas fa-check" aria-hidden="true"></i> <span data-i18n="settings.saveBarSave">Save Changes</span></button>
+    </div>
+
+    <!-- Toast -->
+    <div class="settings-toast" id="settingsToast" role="status" aria-live="polite"></div>
+
+    <!-- Profile Name Modal -->
+    <div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <h3 id="modalTitle" data-i18n="settings.profileNameModal">Profile Name</h3>
+            <input type="text" id="modalInput" placeholder="Enter profile name…" data-i18n-placeholder="settings.profileNamePlaceholder" maxlength="100" autocomplete="off" aria-label="Profile name" data-i18n-aria-label="settings.profileNameModal">
+            <div class="modal-actions">
+                <button id="modalCancel" data-i18n="common.cancel">Cancel</button>
+                <button id="modalConfirm" class="primary" data-i18n="common.confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Dialog -->
+    <div class="modal-overlay" id="confirmDialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-card confirm-card">
+            <div class="confirm-icon" id="confirmIcon">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+            </div>
+            <h3 id="confirmTitle" data-i18n="settings.confirmAreYouSure">Are you sure?</h3>
+            <p class="confirm-message" id="confirmMessage"></p>
+            <div class="modal-actions">
+                <button id="confirmCancel" data-i18n="common.cancel">Cancel</button>
+                <button id="confirmOk" class="primary" data-i18n="common.confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script nonce="{{ csp_nonce }}" src="/static/js/custom-select.js?v=3.0"></script>
+    <script nonce="{{ csp_nonce }}" src="/static/js/settings.js"></script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var hamburger = document.getElementById('navHamburger');
+    var navLinks = document.getElementById('navLinks');
+    if (hamburger && navLinks) {
+        hamburger.addEventListener('click', function() {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('mobile-open');
+            hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+        });
+        navLinks.querySelectorAll('a').forEach(function(link) {
+            link.addEventListener('click', function() {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('mobile-open');
+                hamburger.setAttribute('aria-expanded', 'false');
+            });
+        });
+    }
+})();
+    </script>
+    <script nonce="{{ csp_nonce }}">
+(function() {
+    var sel = document.getElementById('langSelector');
+    if (!sel) return;
+    sel.querySelectorAll('.lang-option').forEach(function(opt) {
+        opt.addEventListener('click', function() {
+            setLanguage(this.getAttribute('data-lang'));
+        });
+    });
+})();
+    </script>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand">PBI Score</a>
+                    <span class="footer-copy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing">Pricing</a>
+                    <a href="/terms">Terms</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="mailto:support@pbiscore.com">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "pbiscore-audit-action",
+  "version": "1.0.0",
+  "description": "PBI Score Audit GitHub Action",
+  "main": "index.js",
+  "scripts": {
+    "build": "ncc build index.js -o dist"
+  },
+  "dependencies": {
+    "@actions/core": "1.10.1",
+    "@actions/artifact": "2.1.11",
+    "@actions/github": "6.0.0",
+    "undici": "6.21.1"
+  },
+  "devDependencies": {
+    "@vercel/ncc": "^0.38.0"
+  }
+}

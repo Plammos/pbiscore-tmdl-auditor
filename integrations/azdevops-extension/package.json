@@ -1,0 +1,16 @@
+{
+  "name": "pbiscore-azdevops-task",
+  "version": "1.0.0",
+  "description": "PBI Score Audit Azure DevOps Task",
+  "main": "index.ts",
+  "scripts": {
+    "build": "tsc && ncc build dist/index.js -o dist"
+  },
+  "dependencies": {
+    "azure-pipelines-task-lib": "4.17.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@vercel/ncc": "^0.38.0"
+  }
+}

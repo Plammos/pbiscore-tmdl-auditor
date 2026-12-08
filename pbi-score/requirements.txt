@@ -1,0 +1,13 @@
+fastapi~=0.133.1
+uvicorn[standard]~=0.41.0
+python-multipart~=0.0.22
+jinja2~=3.1.6
+aiofiles~=25.1.0
+slowapi~=0.1.9
+sqlalchemy~=2.0.47
+python-dotenv~=1.2.1
+supabase~=2.28.0
+stripe~=14.4.0
+psycopg2-binary~=2.9.11
+markdown~=3.7
+bleach~=6.2

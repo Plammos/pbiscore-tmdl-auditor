@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    env:
+      SUPABASE_URL: "https://test.supabase.co"
+      SUPABASE_ANON_KEY: "test-anon-key"
+      SUPABASE_SERVICE_KEY: "test-service-key"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -r pbi-score/requirements.txt
+          pip install pytest httpx python-jose passlib[bcrypt]
+
+      - name: Run tests
+        run: pytest pbi-score/tests/ -v --tb=short
+
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Ruff linter
+        uses: astral-sh/ruff-action@v3
+        with:
+          src: pbi-score/
+
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Bandit
+        run: pip install bandit[toml]
+
+      - name: Run security scan
+        run: bandit -r pbi-score/app/ -ll -ii
+
+  coverage:
+    runs-on: ubuntu-latest
+
+    env:
+      SUPABASE_URL: "https://test.supabase.co"
+      SUPABASE_ANON_KEY: "test-anon-key"
+      SUPABASE_SERVICE_KEY: "test-service-key"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -r pbi-score/requirements.txt
+          pip install pytest httpx python-jose passlib[bcrypt] pytest-cov
+
+      - name: Run tests with coverage
+        run: pytest pbi-score/tests/ -v --tb=short --cov=pbi-score/app --cov-report=term-missing
+
+      - name: Generate coverage summary
+        if: github.event_name == 'pull_request'
+        run: |
+          pytest pbi-score/tests/ --cov=pbi-score/app --cov-report=json --tb=no -q
+          python -c "
+          import json
+          with open('coverage.json') as f:
+              data = json.load(f)
+          total = data['totals']['percent_covered']
+          print(f'### Coverage: {total:.1f}%')
+          " >> $GITHUB_STEP_SUMMARY

@@ -1,0 +1,21 @@
+{
+    "$schema": "https://raw.githubusercontent.com/Microsoft/azure-pipelines-task-lib/master/tasks.schema.json",
+    "id": "pbiscore-audit-task",
+    "name": "PBIScoreAudit",
+    "friendlyName": "PBI Score Audit",
+    "description": "Audit Power BI model quality via PBIScore API",
+    "category": "Test",
+    "author": "PBIScore",
+    "version": { "Major": 1, "Minor": 0, "Patch": 0 },
+    "instanceNameFormat": "PBI Score Audit",
+    "inputs": [
+        { "name": "apiKey", "type": "string", "label": "API Key", "required": true, "helpMarkDown": "PBIScore API key (sk_live_...)", "properties": { "isSecret": true } },
+        { "name": "path", "type": "filePath", "label": "TMDL Path", "required": false, "defaultValue": "$(Build.SourcesDirectory)" },
+        { "name": "profileId", "type": "string", "label": "Profile ID", "required": false },
+        { "name": "failOnGate", "type": "boolean", "label": "Fail on Quality Gate", "required": false, "defaultValue": "true" },
+        { "name": "apiUrl", "type": "string", "label": "API URL", "required": false, "defaultValue": "https://pbiscore.com", "helpMarkDown": "PBIScore API URL (for self-hosted instances)" }
+    ],
+    "execution": {
+        "Node20": { "target": "dist/index.js" }
+    }
+}

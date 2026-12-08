@@ -1,0 +1,30 @@
+[project]
+name = "pbi-score"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.133.1",
+  "uvicorn[standard]>=0.41.0",
+  "python-multipart>=0.0.22",
+  "jinja2>=3.1.6",
+  "aiofiles>=25.1.0",
+  "slowapi>=0.1.9",
+  "sqlalchemy>=2.0.47",
+  "python-dotenv>=1.2.1",
+  "supabase>=2.0.0",
+  "stripe>=8.0.0",
+  "psycopg2-binary>=2.9.0",
+  "markdown>=3.7",
+  "bleach>=6.2",
+]
+
+[project.scripts]
+app = "app.main:app"
+
+[tool.ruff.lint]
+select = ["F"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"app/main.py" = ["E402"]
+"index.py" = ["F401"]

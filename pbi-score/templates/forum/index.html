@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>Community — PBI Score</title>
+    <meta name="description" content="Join the PBI Score community. Ask questions, share ideas, report bugs, and learn Power BI best practices.">
+    <meta property="og:title" content="PBI Score Community">
+    <meta property="og:description" content="Power BI knowledge hub — questions, ideas, tutorials, and best practices.">
+    <meta property="og:type" content="website">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <link rel="stylesheet" href="/static/css/inner-pages.css?v=1.0">
+    <link rel="stylesheet" href="/static/css/forum.css?v=2.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/fontawesome.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/solid.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <script defer src="/static/js/i18n.js"></script>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-light-theme" id="navbar" aria-label="Main navigation">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" data-i18n-aria-label="nav.toggleNavigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        {% if user %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community" class="active"><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/community" class="active"><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+            <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+            <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+            <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+        </div>
+        <a href="/auth/login" class="btn-cta-nav">
+            <i class="fas fa-sign-in-alt" aria-hidden="true"></i> <span data-i18n="nav.signIn">Sign In</span>
+        </a>
+        {% endif %}
+    </nav>
+
+    <input type="hidden" id="csrf_token" value="{{ csrf_token }}">
+
+    <section class="forum-section" id="main-content">
+        <div class="forum-header">
+            <h1><i class="fas fa-comments" aria-hidden="true"></i> <span data-i18n="forum.title">Community</span></h1>
+            {% if user %}
+            <a href="/community/new" class="forum-header__cta">
+                <i class="fas fa-plus" aria-hidden="true"></i> <span data-i18n="forum.newPost">New Post</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Search with scope -->
+        <div class="forum-search--scoped">
+            <select id="searchScope" class="forum-search__scope" aria-label="Search scope">
+                <option value="all" data-i18n="forum.scopeAll">All Community</option>
+                <option value="questions" data-i18n="forum.categoryQuestions">Questions</option>
+                <option value="ideas" data-i18n="forum.categoryIdeas">Ideas</option>
+                <option value="bugs" data-i18n="forum.categoryBugs">Bugs</option>
+                <option value="articles" data-i18n="forum.categoryBestPractices">Best Practices</option>
+            </select>
+            <input type="search" id="forumSearch" placeholder="Search discussions..." data-i18n-placeholder="forum.searchPlaceholder" aria-label="Search discussions" autocomplete="off">
+        </div>
+
+        <div class="forum-layout">
+            <div class="forum-main">
+                <!-- Category Cards -->
+                <div class="category-cards" id="categoryCards">
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="forum-sidebar">
+                <div class="sidebar-card" id="announcementsCard">
+                    <div class="sidebar-card__title"><i class="fas fa-bullhorn" aria-hidden="true" style="margin-right:0.35rem;"></i> <span data-i18n="forum.announcements">Announcements</span></div>
+                    <ul class="sidebar-announcement-list" id="announcementsList"></ul>
+                    <p class="sidebar-empty" id="announcementsEmpty" data-i18n="forum.noAnnouncements">No announcements</p>
+                </div>
+                <div class="sidebar-card" id="topAuthorsCard">
+                    <div class="sidebar-card__title"><i class="fas fa-trophy" aria-hidden="true" style="margin-right:0.35rem;"></i> <span data-i18n="forum.topAuthors">Top Authors</span></div>
+                    <div id="topAuthorsList"></div>
+                    <p class="sidebar-empty" id="topAuthorsEmpty" data-i18n="forum.noAuthorsYet">No authors yet</p>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <script>
+    (function() {
+        'use strict';
+        var hamburger = document.getElementById('navHamburger');
+        var navLinks = document.getElementById('navLinks');
+        if (hamburger && navLinks) {
+            hamburger.addEventListener('click', function() {
+                hamburger.classList.toggle('active');
+                navLinks.classList.toggle('mobile-open');
+                hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+            });
+            navLinks.querySelectorAll('a').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    hamburger.classList.remove('active');
+                    navLinks.classList.remove('mobile-open');
+                    hamburger.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
+    })();
+    </script>
+    <script>
+    (function() {
+        var sel = document.getElementById('langSelector');
+        if (!sel) return;
+        sel.querySelectorAll('.lang-option').forEach(function(opt) {
+            opt.addEventListener('click', function() {
+                setLanguage(this.getAttribute('data-lang'));
+            });
+        });
+    })();
+    </script>
+    <script src="/static/js/forum.js?v=3.0"></script>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand">PBI Score</a>
+                    <span class="footer-copy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing">Pricing</a>
+                    <a href="/terms">Terms</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="mailto:support@pbiscore.com">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

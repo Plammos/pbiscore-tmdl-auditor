@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>{{ profile_email }} — PBI Score Community</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0">
+    <link rel="stylesheet" href="/static/css/inner-pages.css?v=1.0">
+    <link rel="stylesheet" href="/static/css/forum.css?v=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <script defer src="/static/js/i18n.js"></script>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-nav" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <nav class="navbar navbar-light-theme" id="navbar" aria-label="Main navigation">
+        <a href="/" class="navbar-brand">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="navbar-logo" width="56" height="56">
+            <span data-i18n="common.brandName">PBI Score</span>
+        </a>
+        <button class="navbar-hamburger" id="navHamburger" aria-label="Toggle navigation" data-i18n-aria-label="nav.toggleNavigation" aria-expanded="false" aria-controls="navLinks">
+            <span></span><span></span><span></span>
+        </button>
+        {% if user %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/audit"><span class="nav-text"><i class="fas fa-microscope" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.analyze">Analyze</span></span></a></li>
+            <li><a href="/settings"><span class="nav-text"><i class="fas fa-cog" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.settings">Settings</span></span></a></li>
+            <li><a href="/api-keys"><span class="nav-text"><i class="fas fa-key" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiKeys">API Keys</span></span></a></li>
+            <li><a href="/docs/api"><span class="nav-text"><i class="fas fa-book" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.apiDocs">API Docs</span></span></a></li>
+            <li><a href="/community" class="active"><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="navbar-right-group">
+            <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+                <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+                <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+                <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+            </div>
+            <form method="post" action="/auth/logout" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-cta-nav">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span data-i18n="nav.signOut">Sign Out</span>
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="/community" class="active"><span class="nav-text"><i class="fas fa-comments" aria-hidden="true"></i>&nbsp;<span data-i18n="nav.community">Community</span></span></a></li>
+        </ul>
+        <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+            <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+            <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+            <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+        </div>
+        <a href="/auth/login" class="btn-cta-nav">
+            <i class="fas fa-sign-in-alt" aria-hidden="true"></i> <span data-i18n="nav.signIn">Sign In</span>
+        </a>
+        {% endif %}
+    </nav>
+
+    <section class="forum-section" id="main-content">
+        <div class="forum-back-wrapper">
+            <a href="/community" class="forum-back-link">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> <span data-i18n="forum.backToCommunity">Back to Community</span>
+            </a>
+        </div>
+
+        <div class="user-profile-header">
+            <div class="user-avatar">{{ profile_email[0] | upper }}</div>
+            <div>
+                <h1 class="user-profile-name">{{ profile_email }}</h1>
+                {% if profile_plan != 'free' %}
+                <span class="badge-{{ profile_plan }}">{{ profile_plan | upper }}</span>
+                {% endif %}
+                <div class="user-stats">
+                    <div class="user-stat">
+                        <div class="user-stat__value">{{ post_count }}</div>
+                        <div class="user-stat__label">Posts</div>
+                    </div>
+                    <div class="user-stat">
+                        <div class="user-stat__value">{{ comment_count }}</div>
+                        <div class="user-stat__label" data-i18n="forum.comments">Comments</div>
+                    </div>
+                    <div class="user-stat">
+                        <div class="user-stat__value">{{ total_votes }}</div>
+                        <div class="user-stat__label" data-i18n="forum.votes">Votes Received</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="user-profile-section-title">Recent Posts</h2>
+
+        {% if posts %}
+        {% for post in posts %}
+        <div class="post-card">
+            <div class="post-card__votes">
+                <span class="vote-score">{{ post.vote_score }}</span>
+            </div>
+            <div class="post-card__content">
+                <h3 class="post-card__title">
+                    <a href="/community/{{ post.slug }}">{{ post.title }}</a>
+                </h3>
+                <div class="post-card__meta">
+                    <span class="status-badge status-badge--{{ post.status }}">{{ post.status.replace('_', ' ') }}</span>
+                    <span><i class="fas fa-comments" aria-hidden="true"></i> {{ post.comment_count }}</span>
+                    <span><time datetime="{{ post.created_at }}">{{ post.created_at.strftime('%Y-%m-%d') if post.created_at else '' }}</time></span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="forum-empty">
+            <i class="fas fa-pen" aria-hidden="true"></i>
+            <p data-i18n="forum.noPosts">No posts yet.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <script>
+    (function() {
+        'use strict';
+        var hamburger = document.getElementById('navHamburger');
+        var navLinks = document.getElementById('navLinks');
+        if (hamburger && navLinks) {
+            hamburger.addEventListener('click', function() {
+                hamburger.classList.toggle('active');
+                navLinks.classList.toggle('mobile-open');
+                hamburger.setAttribute('aria-expanded', navLinks.classList.contains('mobile-open'));
+            });
+            navLinks.querySelectorAll('a').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    hamburger.classList.remove('active');
+                    navLinks.classList.remove('mobile-open');
+                    hamburger.setAttribute('aria-expanded', 'false');
+                });
+            });
+        }
+    })();
+    </script>
+    <script>
+    (function() {
+        var sel = document.getElementById('langSelector');
+        if (!sel) return;
+        sel.querySelectorAll('.lang-option').forEach(function(opt) {
+            opt.addEventListener('click', function() {
+                setLanguage(this.getAttribute('data-lang'));
+            });
+        });
+    })();
+    </script>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div>
+                    <a href="/" class="footer-brand">PBI Score</a>
+                    <span class="footer-copy">&copy; 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="/pricing">Pricing</a>
+                    <a href="/terms">Terms</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="mailto:support@pbiscore.com">Contact</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

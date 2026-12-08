@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title data-i18n="auth.registerPageTitle">Create Account — PBI Score</title>
+    <link rel="stylesheet" href="/static/css/auth.css?v=3.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+        integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="/static/images/favicon.ico" sizes="32x32 16x16" type="image/x-icon">
+    <script src="/static/js/i18n.js"></script>
+</head>
+
+<body class="auth-page">
+<noscript>
+    <div style="padding:2rem;text-align:center;font-family:system-ui;background:#FEF3C7;color:#92400E;border-bottom:2px solid #F59E0B;">
+        This site requires JavaScript to function. Please enable JavaScript in your browser settings.
+    </div>
+</noscript>
+    <div class="lang-selector-fixed">
+        <div class="lang-selector" id="langSelector" role="group" aria-label="Language">
+            <button class="lang-option active" data-lang="en" aria-label="English">EN</button>
+            <button class="lang-option" data-lang="pt-BR" aria-label="Português">PT</button>
+            <button class="lang-option" data-lang="es" aria-label="Español">ES</button>
+        </div>
+    </div>
+
+    <a href="/" class="auth-back-home">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> <span data-i18n="auth.backToHome">Back to home</span>
+    </a>
+    <div class="auth-card" id="auth-card">
+        <a href="/" class="auth-logo auth-logo-link">
+            <img src="/static/images/LogoSemFundo.webp" alt="PBI Score" class="auth-logo-icon">
+            <span class="auth-logo-text">PBI Score</span>
+        </a>
+
+        <h1 class="auth-heading" data-i18n="auth.registerHeading">Create your account</h1>
+        <p class="auth-subtext" data-i18n="auth.registerSubtext">Start auditing your Power BI models</p>
+
+        {% if success %}
+        <div class="auth-alert success" role="status">
+            <i class="fas fa-check-circle" aria-hidden="true"></i> {{ success|e }}
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="auth-alert error" role="alert">
+            <i class="fas fa-exclamation-circle" aria-hidden="true"></i> {{ error|e }}
+        </div>
+        {% endif %}
+
+        <a href="/auth/login/azure" class="auth-btn-microsoft">
+            <svg width="20" height="20" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
+                <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
+                <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
+                <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
+            </svg>
+            <span data-i18n="auth.registerWithMicrosoft">Sign up with Microsoft</span>
+        </a>
+
+        <div class="auth-divider" data-i18n="auth.registerDivider">or continue with email</div>
+
+        <form class="auth-form" method="post" action="/auth/register">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="auth-field">
+                <label class="auth-label" for="email" data-i18n="auth.registerEmailLabel">Email address</label>
+                <div class="auth-input-wrap">
+                    <input class="auth-input" type="email" id="email" name="email" placeholder="you@company.com"
+                        data-i18n-placeholder="auth.registerEmailPlaceholder"
+                        required autocomplete="email" spellcheck="false">
+                </div>
+            </div>
+
+            <div class="auth-field">
+                <label class="auth-label" for="password" data-i18n="auth.registerPasswordLabel">Password</label>
+                <div class="auth-input-wrap">
+                    <input class="auth-input has-toggle" type="password" id="password" name="password"
+                        placeholder="Min. 8 characters" data-i18n-placeholder="auth.registerPasswordPlaceholder"
+                        required autocomplete="new-password"
+                        maxlength="128" oninput="validatePassword(); validateConfirm()">
+                    <button type="button" class="auth-eye-toggle" data-toggle="password" aria-label="Toggle password visibility">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <ul class="pw-requirements" id="pw-requirements" aria-live="polite">
+                    <li class="pw-req" id="req-length">
+                        <i class="fas fa-circle pw-req-icon" aria-hidden="true"></i> <span data-i18n="auth.registerReqLength">At least 8 characters</span>
+                    </li>
+                    <li class="pw-req" id="req-upper">
+                        <i class="fas fa-circle pw-req-icon" aria-hidden="true"></i> <span data-i18n="auth.registerReqUpper">One uppercase letter (A-Z)</span>
+                    </li>
+                    <li class="pw-req" id="req-lower">
+                        <i class="fas fa-circle pw-req-icon" aria-hidden="true"></i> <span data-i18n="auth.registerReqLower">One lowercase letter (a-z)</span>
+                    </li>
+                    <li class="pw-req" id="req-digit">
+                        <i class="fas fa-circle pw-req-icon" aria-hidden="true"></i> <span data-i18n="auth.registerReqDigit">One number (0-9)</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="auth-field">
+                <label class="auth-label" for="confirm_password" data-i18n="auth.registerConfirmLabel">Confirm password</label>
+                <div class="auth-input-wrap">
+                    <input class="auth-input has-toggle" type="password" id="confirm_password" name="confirm_password"
+                        placeholder="••••••••" data-i18n-placeholder="auth.registerConfirmPlaceholder"
+                        required autocomplete="new-password"
+                        oninput="validateConfirm()">
+                    <button type="button" class="auth-eye-toggle" data-toggle="confirm_password" aria-label="Toggle password visibility">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span class="pw-mismatch" id="pw-mismatch" aria-live="polite">
+                    <i class="fas fa-circle-xmark" aria-hidden="true"></i> <span data-i18n="auth.registerPasswordsMismatch">Passwords do not match</span>
+                </span>
+                <span class="pw-match" id="pw-match" aria-live="polite">
+                    <i class="fas fa-circle-check" aria-hidden="true"></i> <span data-i18n="auth.registerPasswordsMatch">Passwords match</span>
+                </span>
+            </div>
+
+            <button type="submit" class="auth-btn" data-i18n="auth.registerSubmit">Create Account</button>
+        </form>
+
+        <p class="auth-privacy"><i class="fas fa-lock" aria-hidden="true"></i> <span data-i18n="auth.registerPrivacy">Your data is processed in memory and never stored</span></p>
+
+        <p class="auth-bottom">
+            <span data-i18n="auth.registerHasAccount">Already have an account?</span> <a href="/auth/login" data-i18n="auth.registerSignInLink">Sign in</a>
+        </p>
+    </div>
+
+    <script nonce="{{ csp_nonce }}">
+        function togglePassword(fieldId, btn) {
+            const input = document.getElementById(fieldId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        const rules = [
+            { id: 'req-length', test: v => v.length >= 8 },
+            { id: 'req-upper',  test: v => /[A-Z]/.test(v) },
+            { id: 'req-lower',  test: v => /[a-z]/.test(v) },
+            { id: 'req-digit',  test: v => /\d/.test(v) },
+        ];
+
+        function validatePassword() {
+            const val = document.getElementById('password').value;
+            const empty = val.length === 0;
+            let allMet = true;
+
+            rules.forEach(({ id, test }) => {
+                const el = document.getElementById(id);
+                const icon = el.querySelector('.pw-req-icon');
+                el.classList.remove('met', 'unmet');
+                if (empty) {
+                    icon.className = 'fas fa-circle pw-req-icon';
+                } else if (test(val)) {
+                    el.classList.add('met');
+                    icon.className = 'fas fa-check pw-req-icon';
+                } else {
+                    el.classList.add('unmet');
+                    icon.className = 'fas fa-xmark pw-req-icon';
+                    allMet = false;
+                }
+            });
+
+            updateSubmitState();
+            return !empty && allMet;
+        }
+
+        function validateConfirm() {
+            const pw = document.getElementById('password').value;
+            const cpw = document.getElementById('confirm_password').value;
+            const elMismatch = document.getElementById('pw-mismatch');
+            const elMatch = document.getElementById('pw-match');
+            const hasConfirm = cpw.length > 0;
+            const isMatch = pw === cpw;
+            elMismatch.classList.toggle('visible', hasConfirm && !isMatch);
+            elMatch.classList.toggle('visible', hasConfirm && isMatch && pw.length > 0);
+            updateSubmitState();
+            return hasConfirm && isMatch;
+        }
+
+        function updateSubmitState() {
+            const btn = document.querySelector('.auth-btn');
+            const email = document.getElementById('email').value.trim();
+            const pw = document.getElementById('password').value;
+            const cpw = document.getElementById('confirm_password').value;
+            const allRulesMet = rules.every(({ test }) => test(pw));
+            const match = pw.length > 0 && pw === cpw;
+            btn.disabled = !(email && allRulesMet && match);
+        }
+
+        // Wire up events
+        document.querySelectorAll('.auth-eye-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                togglePassword(this.dataset.toggle, this);
+            });
+        });
+        document.getElementById('email').addEventListener('input', updateSubmitState);
+        document.getElementById('confirm_password').addEventListener('input', validateConfirm);
+
+        // Disable button initially
+        document.addEventListener('DOMContentLoaded', () => {
+            updateSubmitState();
+        });
+
+        document.querySelector('.auth-form').addEventListener('submit', function (e) {
+            const btn = this.querySelector('.auth-btn');
+            if (btn.disabled) { e.preventDefault(); return; }
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> ' + (typeof t === 'function' ? t('auth.registerSubmitting') : 'Creating account…');
+        });
+    </script>
+    <script>
+    (function() {
+        var sel = document.getElementById('langSelector');
+        if (!sel) return;
+        sel.querySelectorAll('.lang-option').forEach(function(opt) {
+            opt.addEventListener('click', function() {
+                setLanguage(this.getAttribute('data-lang'));
+            });
+        });
+    })();
+    </script>
+    <script>
+    (function(){
+        var err = document.querySelector('.auth-alert.error');
+        if(err){ err.setAttribute('tabindex','-1'); err.focus(); }
+    })();
+    </script>
+</body>
+
+</html>

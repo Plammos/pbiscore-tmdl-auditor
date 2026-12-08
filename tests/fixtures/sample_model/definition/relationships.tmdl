@@ -1,0 +1,17 @@
+relationship rel-sales-product
+	fromColumn: Sales.cd_ProductId
+	toColumn: Product.cd_ProductId
+
+relationship rel-sales-customer
+	crossFilteringBehavior: bothDirections
+	fromColumn: Sales.cd_CustomerId
+	toColumn: Customer.cd_CustomerId
+
+relationship rel-sales-orderdate
+	fromColumn: Sales.dt_OrderDate
+	toColumn: Date.dt_Date
+
+relationship rel-sales-shipdate
+	isActive: false
+	fromColumn: Sales.dt_ShipDate
+	toColumn: Date.dt_Date
